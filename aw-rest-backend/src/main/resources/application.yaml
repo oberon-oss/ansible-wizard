@@ -1,0 +1,17 @@
+spring:
+  docker:
+    compose:
+      enabled: false
+  application:
+    name: ab-rest-backend
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/db_backend}
+    username: ${SPRING_DATASOURCE_USERNAME:usr_backend}
+    password: ${SPRING_DATASOURCE_PASSWORD:${USR_BACKEND_PASSWORD:backend}}
+
+server:
+  port: ${SERVER_PORT:8080}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

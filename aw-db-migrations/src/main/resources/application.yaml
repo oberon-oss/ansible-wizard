@@ -1,0 +1,14 @@
+spring:
+  docker:
+    compose:
+      enabled: false
+  application:
+    name: aw-db
+  main:
+    web-application-type: none
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_TARGET_DATABASE:db_backend}}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_TARGET_USERNAME:usr_liquibase}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_TARGET_PASSWORD:liquibase}}
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml

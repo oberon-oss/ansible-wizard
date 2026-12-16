@@ -1,0 +1,127 @@
+services:
+    postgres:
+        build:
+            context: ./aw-db-postgres
+        user: ansible-wizard:ansible-wizard
+        environment:
+            POSTGRES_DB: postgres
+            POSTGRES_USER: postgres
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+            USR_BACKEND_PASSWORD: ${USR_BACKEND_PASSWORD:-backend}
+            USR_GUI_PASSWORD: ${USR_GUI_PASSWORD:-gui}
+            USR_SECURITY_PASSWORD: ${USR_SECURITY_PASSWORD:-security}
+            USR_AUTH_PASSWORD: ${USR_AUTH_PASSWORD:-auth}
+            USR_LIQUIBASE_PASSWORD: ${USR_LIQUIBASE_PASSWORD:-liquibase}
+        ports:
+            - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        healthcheck:
+            test: [ "CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\"" ]
+            interval: 5s
+            timeout: 5s
+            retries: 10
+
+    gui:
+        image: ansible-wizard-gui:local
+        build:
+            context: .
+            dockerfile: Dockerfile
+            args:
+                APP_MODULE: aw-gui
+        user: ansible-wizard:ansible-wizard
+        restart: unless-stopped
+        environment:
+            SERVER_PORT: 8080
+        depends_on:
+            backend:
+                condition: service_healthy
+            auth:
+                condition: service_healthy
+        expose:
+            - "8080"
+
+    backend:
+        image: ansible-wizard-backend:local
+        build:
+            context: .
+            dockerfile: Dockerfile
+            args:
+                APP_MODULE: aw-rest-backend
+        user: ansible-wizard:ansible-wizard
+        restart: unless-stopped
+        environment:
+            SERVER_PORT: 8080
+            DB_HOST: postgres
+            DB_PORT: 5432
+            USR_BACKEND_PASSWORD: ${USR_BACKEND_PASSWORD:-backend}
+        depends_on:
+            postgres:
+                condition: service_healthy
+            auth:
+                condition: service_healthy
+        expose:
+            - "8080"
+
+    migrations:
+        image: ansible-wizard-migrations:local
+        build:
+            context: .
+            dockerfile: Dockerfile
+            args:
+                APP_MODULE: aw-db-migrations
+        user: ansible-wizard:ansible-wizard
+        environment:
+            DB_HOST: postgres
+            DB_PORT: 5432
+            DB_TARGET_DATABASE: db_auth
+            DB_TARGET_USERNAME: usr_liquibase
+            DB_TARGET_PASSWORD: ${USR_LIQUIBASE_PASSWORD:-liquibase}
+            DB_METADATA_PASSWORD: ${USR_LIQUIBASE_PASSWORD:-liquibase}
+        depends_on:
+            postgres:
+                condition: service_healthy
+
+    auth:
+        image: ansible-wizard-auth:local
+        build:
+            context: .
+            dockerfile: Dockerfile
+            args:
+                APP_MODULE: aw-auth
+        user: ansible-wizard:ansible-wizard
+        restart: unless-stopped
+        environment:
+            SERVER_PORT: 8080
+        depends_on:
+            postgres:
+                condition: service_healthy
+            migrations:
+                condition: service_completed_successfully
+        expose:
+            - "8080"
+
+    proxy:
+        image: ansible-wizard-proxy:local
+        build:
+            context: ./aw-proxy
+            dockerfile: Dockerfile
+        user: ansible-wizard:ansible-wizard
+        restart: unless-stopped
+        environment:
+            NGINX_ENVSUBST_FILTER: '^(GUI_UPSTREAM|BACKEND_UPSTREAM|AUTH_UPSTREAM)$'
+            GUI_UPSTREAM: ${GUI_UPSTREAM:-gui:8080}
+            BACKEND_UPSTREAM: ${BACKEND_UPSTREAM:-backend:8080}
+            AUTH_UPSTREAM: ${AUTH_UPSTREAM:-auth:8080}
+        depends_on:
+            gui:
+                condition: service_healthy
+            backend:
+                condition: service_healthy
+            auth:
+                condition: service_healthy
+        ports:
+            - "${PROXY_PORT:-8080}:8080"
+
+volumes:
+    postgres_data:
