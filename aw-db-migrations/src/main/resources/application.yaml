@@ -7,8 +7,10 @@ spring:
   main:
     web-application-type: none
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_TARGET_DATABASE:db_backend}}
-    username: ${SPRING_DATASOURCE_USERNAME:${DB_TARGET_USERNAME:usr_liquibase}}
-    password: ${SPRING_DATASOURCE_PASSWORD:${DB_TARGET_PASSWORD:liquibase}}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/postgres}
+    username: ${SPRING_DATASOURCE_USERNAME:liquibase}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_MIGRATIONS_PASSWORD:liquibase}}
   liquibase:
+    enabled: false
     change-log: classpath:db/changelog/db.changelog-master.xml
+    default-schema: public

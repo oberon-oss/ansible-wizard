@@ -5,8 +5,8 @@ spring:
   application:
     name: ab-rest-backend
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/db_backend}
-    username: ${SPRING_DATASOURCE_USERNAME:usr_backend}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_TARGET_DATABASE:db_backend}}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_TARGET_USERNAME:usr_backend}}
     password: ${SPRING_DATASOURCE_PASSWORD:${USR_BACKEND_PASSWORD:backend}}
 
 server:

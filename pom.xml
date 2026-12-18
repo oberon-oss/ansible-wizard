@@ -99,6 +99,17 @@
                 <artifactId>postgresql</artifactId>
                 <version>42.7.15</version>
             </dependency>
+
+            <dependency>
+                <groupId>tools.jackson.core</groupId>
+                <artifactId>jackson-core</artifactId>
+                <version>3.1.10</version>
+            </dependency>
+            <dependency>
+                <groupId>tools.jackson.core</groupId>
+                <artifactId>jackson-databind </artifactId>
+                <version>3.1.10</version>
+            </dependency>
             <!-- End of CVE related overrides -->
 
         </dependencies>

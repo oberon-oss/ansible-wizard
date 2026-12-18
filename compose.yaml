@@ -9,9 +9,8 @@ services:
             POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
             USR_BACKEND_PASSWORD: ${USR_BACKEND_PASSWORD:-backend}
             USR_GUI_PASSWORD: ${USR_GUI_PASSWORD:-gui}
-            USR_SECURITY_PASSWORD: ${USR_SECURITY_PASSWORD:-security}
             USR_AUTH_PASSWORD: ${USR_AUTH_PASSWORD:-auth}
-            USR_LIQUIBASE_PASSWORD: ${USR_LIQUIBASE_PASSWORD:-liquibase}
+            LIQUIBASE_PASSWORD: ${LIQUIBASE_PASSWORD:-liquibase}
         ports:
             - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
         volumes:
@@ -21,6 +20,22 @@ services:
             interval: 5s
             timeout: 5s
             retries: 10
+
+    migrations:
+        image: ansible-wizard-migrations:local
+        build:
+            context: .
+            dockerfile: Dockerfile
+            args:
+                APP_MODULE: aw-db-migrations
+        user: ansible-wizard:ansible-wizard
+        environment:
+            DB_HOST: postgres
+            DB_PORT: 5432
+            DB_MIGRATIONS_PASSWORD: ${LIQUIBASE_PASSWORD:-liquibase}
+        depends_on:
+            postgres:
+                condition: service_healthy
 
     gui:
         image: ansible-wizard-gui:local
@@ -33,7 +48,16 @@ services:
         restart: unless-stopped
         environment:
             SERVER_PORT: 8080
+            DB_HOST: postgres
+            DB_PORT: 5432
+            DB_TARGET_DATABASE: db_gui
+            DB_TARGET_USERNAME: usr_gui
+            USR_GUI_PASSWORD: ${USR_GUI_PASSWORD:-gui}
         depends_on:
+            postgres:
+                condition: service_healthy
+            migrations:
+                condition: service_completed_successfully
             backend:
                 condition: service_healthy
             auth:
@@ -54,33 +78,18 @@ services:
             SERVER_PORT: 8080
             DB_HOST: postgres
             DB_PORT: 5432
+            DB_TARGET_DATABASE: db_backend
+            DB_TARGET_USERNAME: usr_backend
             USR_BACKEND_PASSWORD: ${USR_BACKEND_PASSWORD:-backend}
         depends_on:
             postgres:
                 condition: service_healthy
+            migrations:
+                condition: service_completed_successfully
             auth:
                 condition: service_healthy
         expose:
             - "8080"
-
-    migrations:
-        image: ansible-wizard-migrations:local
-        build:
-            context: .
-            dockerfile: Dockerfile
-            args:
-                APP_MODULE: aw-db-migrations
-        user: ansible-wizard:ansible-wizard
-        environment:
-            DB_HOST: postgres
-            DB_PORT: 5432
-            DB_TARGET_DATABASE: db_auth
-            DB_TARGET_USERNAME: usr_liquibase
-            DB_TARGET_PASSWORD: ${USR_LIQUIBASE_PASSWORD:-liquibase}
-            DB_METADATA_PASSWORD: ${USR_LIQUIBASE_PASSWORD:-liquibase}
-        depends_on:
-            postgres:
-                condition: service_healthy
 
     auth:
         image: ansible-wizard-auth:local
@@ -93,6 +102,11 @@ services:
         restart: unless-stopped
         environment:
             SERVER_PORT: 8080
+            DB_HOST: postgres
+            DB_PORT: 5432
+            DB_TARGET_DATABASE: db_auth
+            DB_TARGET_USERNAME: usr_auth
+            USR_AUTH_PASSWORD: ${USR_AUTH_PASSWORD:-auth}
         depends_on:
             postgres:
                 condition: service_healthy
