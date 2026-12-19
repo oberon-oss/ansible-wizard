@@ -14,6 +14,7 @@ import org.testcontainers.utility.MountableFile;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.Map;
 
@@ -149,17 +150,24 @@ class LiquibaseChangelogIntegrationTest {
     }
 
     @Test
+    @SuppressWarnings("java:S9142")
     void liquibaseCanMaintainEachDatabaseAsItsOwner() throws SQLException {
         for (Map.Entry<String, String> owner : DATABASE_OWNERS.entrySet()) {
             try (Connection connection = DriverManager.getConnection(
                     jdbcUrl(owner.getKey()), "liquibase", "liquibase")) {
                 connection.setAutoCommit(false);
-                try (var statement = connection.createStatement()) {
-                    statement.execute("SET ROLE " + owner.getValue());
-                    assertEquals("liquibase", queryString(statement, "SELECT session_user"));
-                    assertEquals(owner.getValue(), queryString(statement, "SELECT current_user"));
-                    statement.execute("CREATE TABLE public.liquibase_access_test (id integer)");
-                    assertEquals(owner.getValue(), queryString(statement,
+                try {
+                    try (PreparedStatement statement = connection.prepareStatement(
+                            "SELECT set_config('role', ?, false)")) {
+                        statement.setString(1, owner.getValue());
+                        statement.execute();
+                    }
+                    assertEquals("liquibase", queryString(connection, "SELECT session_user"));
+                    assertEquals(owner.getValue(), queryString(connection, "SELECT current_user"));
+                    try (var statement = connection.createStatement()) {
+                        statement.execute("CREATE TABLE public.liquibase_access_test (id integer)");
+                    }
+                    assertEquals(owner.getValue(), queryString(connection,
                             "SELECT tableowner FROM pg_tables " +
                                     "WHERE schemaname = 'public' AND tablename = 'liquibase_access_test'"));
                 } finally {
