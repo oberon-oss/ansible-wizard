@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+    <changeSet id="backend-create-ansible-connections-table" author="TigerLilly64">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="ansible_connections"/>
+            </not>
+        </preConditions>
+        <createTable tableName="ansible_connections">
+            <column name="id" type="uuid"/>
+            <column name="version" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_date" type="timestamp with time zone"/>
+            <column name="created_by" type="varchar(255)"/>
+            <column name="last_modified_date" type="timestamp with time zone"/>
+            <column name="updated_by" type="varchar(255)"/>
+            <column name="fully_qualified_domain_name" type="varchar(255)"/>
+            <column name="address" type="varchar(255)"/>
+            <column name="control_node_id" type="uuid">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="backend-set-ansible-connections-address-type" author="TigerLilly64">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="character varying">SELECT data_type FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'ansible_connections' AND column_name = 'address'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE ansible_connections ALTER COLUMN address TYPE inet USING address::inet;</sql>
+    </changeSet>
+
+    <changeSet id="backend-create-ansible-connections-audit-table" author="TigerLilly64">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="ansible_connections_aud"/>
+            </not>
+        </preConditions>
+        <createTable tableName="ansible_connections_aud">
+            <column name="id" type="uuid"/>
+            <column name="rev" type="integer"/>
+            <column name="revtype" type="smallint"/>
+            <column name="version" type="bigint"/>
+            <column name="created_date" type="timestamp with time zone"/>
+            <column name="created_by" type="varchar(255)"/>
+            <column name="last_modified_date" type="timestamp with time zone"/>
+            <column name="updated_by" type="varchar(255)"/>
+            <column name="fully_qualified_domain_name" type="varchar(255)"/>
+            <column name="address" type="varchar(255)"/>
+            <column name="control_node_id" type="uuid"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="backend-set-ansible-connections-audit-address-type" author="TigerLilly64">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="character varying">SELECT data_type FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'ansible_connections_aud' AND column_name = 'address'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE ansible_connections_aud ALTER COLUMN address TYPE inet USING address::inet;</sql>
+    </changeSet>
+
+    <changeSet id="backend-add-ansible-connections-keys" author="TigerLilly64">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <not>
+                    <primaryKeyExists tableName="ansible_connections" primaryKeyName="pk_ansible_connections"/>
+                </not>
+                <not>
+                    <foreignKeyConstraintExists foreignKeyName="fk_ansible_connections_control_node" foreignKeyTableName="ansible_connections"/>
+                </not>
+            </and>
+        </preConditions>
+        <addPrimaryKey tableName="ansible_connections" columnNames="id" constraintName="pk_ansible_connections"/>
+        <addForeignKeyConstraint baseTableName="ansible_connections" baseColumnNames="control_node_id"
+                                 constraintName="fk_ansible_connections_control_node"
+                                 referencedTableName="control_nodes" referencedColumnNames="id"/>
+    </changeSet>
+
+    <changeSet id="backend-add-ansible-connections-audit-keys" author="TigerLilly64">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <not>
+                    <primaryKeyExists tableName="ansible_connections_aud" primaryKeyName="pk_ansible_connections_aud"/>
+                </not>
+                <not>
+                    <foreignKeyConstraintExists foreignKeyName="fk_ansible_connections_aud_revinfo" foreignKeyTableName="ansible_connections_aud"/>
+                </not>
+            </and>
+        </preConditions>
+        <addPrimaryKey tableName="ansible_connections_aud" columnNames="id, rev"
+                       constraintName="pk_ansible_connections_aud"/>
+        <addForeignKeyConstraint baseTableName="ansible_connections_aud" baseColumnNames="rev"
+                                 constraintName="fk_ansible_connections_aud_revinfo"
+                                 referencedTableName="revinfo" referencedColumnNames="rev"/>
+    </changeSet>
+</databaseChangeLog>

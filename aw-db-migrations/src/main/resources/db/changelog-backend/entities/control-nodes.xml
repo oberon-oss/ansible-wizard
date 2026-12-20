@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+    <changeSet id="backend-create-control-nodes-table" author="TigerLilly64">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="control_nodes"/>
+            </not>
+        </preConditions>
+        <createTable tableName="control_nodes">
+            <column name="id" type="uuid"/>
+            <column name="version" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_date" type="timestamp with time zone"/>
+            <column name="created_by" type="varchar(255)"/>
+            <column name="last_modified_date" type="timestamp with time zone"/>
+            <column name="updated_by" type="varchar(255)"/>
+            <column name="control_node_name" type="varchar(255)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="backend-create-control-nodes-audit-table" author="TigerLilly64">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="control_nodes_aud"/>
+            </not>
+        </preConditions>
+        <createTable tableName="control_nodes_aud">
+            <column name="id" type="uuid"/>
+            <column name="rev" type="integer"/>
+            <column name="revtype" type="smallint"/>
+            <column name="version" type="bigint"/>
+            <column name="created_date" type="timestamp with time zone"/>
+            <column name="created_by" type="varchar(255)"/>
+            <column name="last_modified_date" type="timestamp with time zone"/>
+            <column name="updated_by" type="varchar(255)"/>
+            <column name="control_node_name" type="varchar(255)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="backend-add-control-nodes-primary-key" author="TigerLilly64">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <primaryKeyExists tableName="control_nodes" primaryKeyName="pk_control_nodes"/>
+            </not>
+        </preConditions>
+        <addPrimaryKey tableName="control_nodes" columnNames="id" constraintName="pk_control_nodes"/>
+    </changeSet>
+
+    <changeSet id="backend-add-control-nodes-audit-keys" author="TigerLilly64">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <not>
+                    <primaryKeyExists tableName="control_nodes_aud" primaryKeyName="pk_control_nodes_aud"/>
+                </not>
+                <not>
+                    <foreignKeyConstraintExists foreignKeyName="fk_control_nodes_aud_revinfo" foreignKeyTableName="control_nodes_aud"/>
+                </not>
+            </and>
+        </preConditions>
+        <addPrimaryKey tableName="control_nodes_aud" columnNames="id, rev" constraintName="pk_control_nodes_aud"/>
+        <addForeignKeyConstraint baseTableName="control_nodes_aud" baseColumnNames="rev"
+                                 constraintName="fk_control_nodes_aud_revinfo"
+                                 referencedTableName="revinfo" referencedColumnNames="rev"/>
+    </changeSet>
+</databaseChangeLog>

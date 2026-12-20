@@ -46,7 +46,10 @@ class LiquibaseChangelogIntegrationTest {
         registry.add("spring.datasource.password", () -> "liquibase");
         registry.add("DB_HOST", POSTGRES::getHost);
         registry.add("DB_PORT", () -> String.valueOf(POSTGRES.getMappedPort(5432)));
-        registry.add("spring.liquibase.change-log", () -> "classpath:db/changelog/db.changelog-test.xml");
+        registry.add("spring.liquibase.change-log.backend",
+                () -> "classpath:db/changelog/db.changelog-test.xml");
+        registry.add("spring.liquibase.change-log.gui", () -> "classpath:db/changelog/db.changelog-test.xml");
+        registry.add("spring.liquibase.change-log.auth", () -> "classpath:db/changelog/db.changelog-test.xml");
     }
 
     private static PostgreSQLContainer createPostgresContainer() {

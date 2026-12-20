@@ -12,5 +12,4 @@ spring:
     password: ${SPRING_DATASOURCE_PASSWORD:${DB_MIGRATIONS_PASSWORD:liquibase}}
   liquibase:
     enabled: false
-    change-log: classpath:db/changelog/db.changelog-master.xml
     default-schema: public

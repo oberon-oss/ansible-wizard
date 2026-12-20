@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        logicalFilePath="db/changelog/revision/revinfo-sequence.xml"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+    <changeSet id="backend-revinfo-sequence" author="TigerLilly64">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <sequenceExists sequenceName="revinfo_seq"/>
+            </not>
+        </preConditions>
+        <createSequence sequenceName="revinfo_seq" startValue="1" incrementBy="50"/>
+    </changeSet>
+</databaseChangeLog>

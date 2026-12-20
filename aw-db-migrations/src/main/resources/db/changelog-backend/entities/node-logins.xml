@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+    <changeSet id="backend-create-node-logins-table" author="TigerLilly64">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="node_logins"/></not>
+        </preConditions>
+        <createTable tableName="node_logins">
+            <column name="id" type="uuid"/>
+            <column name="version" type="bigint"><constraints nullable="false"/></column>
+            <column name="created_date" type="timestamp with time zone"/>
+            <column name="created_by" type="varchar(255)"/>
+            <column name="last_modified_date" type="timestamp with time zone"/>
+            <column name="updated_by" type="varchar(255)"/>
+            <column name="ansible_user_id" type="uuid"><constraints nullable="false"/></column>
+            <column name="ansible_connection_id" type="uuid"><constraints nullable="false"/></column>
+        </createTable>
+    </changeSet>
+    <changeSet id="backend-create-node-logins-audit-table" author="TigerLilly64">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="node_logins_aud"/></not>
+        </preConditions>
+        <createTable tableName="node_logins_aud">
+            <column name="id" type="uuid"/>
+            <column name="rev" type="integer"/>
+            <column name="revtype" type="smallint"/>
+            <column name="version" type="bigint"/>
+            <column name="created_date" type="timestamp with time zone"/>
+            <column name="created_by" type="varchar(255)"/>
+            <column name="last_modified_date" type="timestamp with time zone"/>
+            <column name="updated_by" type="varchar(255)"/>
+            <column name="ansible_user_id" type="uuid"/>
+            <column name="ansible_connection_id" type="uuid"/>
+        </createTable>
+    </changeSet>
+    <changeSet id="backend-add-node-logins-keys" author="TigerLilly64">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <not><primaryKeyExists tableName="node_logins" primaryKeyName="pk_node_logins"/></not>
+                <not><foreignKeyConstraintExists foreignKeyName="fk_node_logins_ansible_user" foreignKeyTableName="node_logins"/></not>
+                <not><foreignKeyConstraintExists foreignKeyName="fk_node_logins_ansible_connection" foreignKeyTableName="node_logins"/></not>
+            </and>
+        </preConditions>
+        <addPrimaryKey tableName="node_logins" columnNames="id" constraintName="pk_node_logins"/>
+        <addForeignKeyConstraint baseTableName="node_logins" baseColumnNames="ansible_user_id"
+                                 constraintName="fk_node_logins_ansible_user"
+                                 referencedTableName="ansible_users" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="node_logins" baseColumnNames="ansible_connection_id"
+                                 constraintName="fk_node_logins_ansible_connection"
+                                 referencedTableName="ansible_connections" referencedColumnNames="id"/>
+    </changeSet>
+    <changeSet id="backend-add-node-logins-audit-keys" author="TigerLilly64">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <not><primaryKeyExists tableName="node_logins_aud" primaryKeyName="pk_node_logins_aud"/></not>
+                <not><foreignKeyConstraintExists foreignKeyName="fk_node_logins_aud_revinfo" foreignKeyTableName="node_logins_aud"/></not>
+            </and>
+        </preConditions>
+        <addPrimaryKey tableName="node_logins_aud" columnNames="id, rev" constraintName="pk_node_logins_aud"/>
+        <addForeignKeyConstraint baseTableName="node_logins_aud" baseColumnNames="rev"
+                                 constraintName="fk_node_logins_aud_revinfo"
+                                 referencedTableName="revinfo" referencedColumnNames="rev"/>
+    </changeSet>
+</databaseChangeLog>

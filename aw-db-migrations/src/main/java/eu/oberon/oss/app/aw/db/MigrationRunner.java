@@ -63,16 +63,14 @@ public class MigrationRunner implements ApplicationRunner {
         String username = environment.getProperty("SPRING_DATASOURCE_USERNAME", "liquibase");
         String password = environment.getProperty("SPRING_DATASOURCE_PASSWORD",
                 environment.getProperty("DB_MIGRATIONS_PASSWORD", "liquibase"));
-        String changeLog = environment.getProperty("spring.liquibase.change-log",
-                "classpath:db/changelog/db.changelog-master.xml");
-
         try {
             for (Map.Entry<String, String> database : DATABASE_OWNERS.entrySet()) {
                 if (selectedDatabase != null && !selectedDatabase.equals(database.getKey())) {
                     continue;
                 }
                 try {
-                    LOGGER.info("Starting Liquibase migration for {}", database.getKey());
+                    String changeLog = changeLogForDatabase(database.getKey());
+                    LOGGER.info("Starting Liquibase migration for {} using {}", database.getKey(), changeLog);
                     runAgainstDatabase(database.getKey(), database.getValue(), host, port,
                             username, password, changeLog);
                     LOGGER.info("Liquibase migration completed for {}", database.getKey());
@@ -83,6 +81,12 @@ public class MigrationRunner implements ApplicationRunner {
         } finally {
             CentralLiquibaseDatabase.closeAll();
         }
+    }
+
+    private String changeLogForDatabase(String databaseName) {
+        String moduleName = databaseName.substring("db_".length());
+        return environment.getProperty("spring.liquibase.change-log." + moduleName,
+                "classpath:db/changelog-" + moduleName + "/db.changelog-master.xml");
     }
 
     private void runAgainstDatabase(String databaseName, String owner, String host, String port,

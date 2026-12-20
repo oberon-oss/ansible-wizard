@@ -1,7 +1,7 @@
 package eu.oberon.oss.app.aw.entity;
 
 import jakarta.persistence.MappedSuperclass;
-import org.hibernate.annotations.Audited;
+import org.hibernate.envers.Audited;
 
 @MappedSuperclass
 @Audited
