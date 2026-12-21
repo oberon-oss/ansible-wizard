@@ -18,6 +18,43 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
             <plugin>
+                <groupId>org.openapitools</groupId>
+                <artifactId>openapi-generator-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>generate-backend-api</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <!--suppress MavenModelInspection -->
+                            <inputSpec>${project.basedir}/src/main/resources/openapi/aw-backend.yaml</inputSpec>
+                            <generatorName>spring</generatorName>
+
+                            <generateApis>true</generateApis>
+                            <apiPackage>generated.eu.oberon.oss.app.rest.backend.api</apiPackage>
+
+                            <generateModels>true</generateModels>
+                            <modelPackage>generated.eu.oberon.oss.app.rest.backend.model</modelPackage>
+                            <modelNameSuffix>Dto</modelNameSuffix>
+
+                            <generateApiTests>false</generateApiTests>
+                            <generateModelTests>false</generateModelTests>
+                            <supportingFilesToGenerate>ApiUtil.java</supportingFilesToGenerate>
+                            <configOptions>
+                                <interfaceOnly>true</interfaceOnly>
+                                <useSpringBoot4>true</useSpringBoot4>
+                                <useJackson3>true</useJackson3>
+                                <useTags>true</useTags>
+                                <skipDefaultInterface>true</skipDefaultInterface>
+                                <generateJsonSetterNullsAnnotations>true</generateJsonSetterNullsAnnotations>
+                                <optionalNonNullPropertyJsonSetterNulls>SKIP</optionalNonNullPropertyJsonSetterNulls>
+                            </configOptions>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
                 <executions>

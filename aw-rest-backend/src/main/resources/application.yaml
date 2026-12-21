@@ -1,20 +1,23 @@
 spring:
-  docker:
-    compose:
-      enabled: false
-  jpa:
-    hibernate:
-      ddl-auto: validate
-  application:
-    name: ab-rest-backend
-  datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_TARGET_DATABASE:db_backend}}
-    username: ${SPRING_DATASOURCE_USERNAME:${DB_TARGET_USERNAME:usr_backend}}
-    password: ${SPRING_DATASOURCE_PASSWORD:${USR_BACKEND_PASSWORD:backend}}
+    docker:
+        compose:
+            enabled: false
+    jpa:
+        hibernate:
+            ddl-auto: validate
+    application:
+        name: ab-rest-backend
 
+    datasource:
+        url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_TARGET_DATABASE:db_backend}}
+        username: ${SPRING_DATASOURCE_USERNAME:${DB_TARGET_USERNAME:usr_backend}}
+        password: ${SPRING_DATASOURCE_PASSWORD:${USR_BACKEND_PASSWORD:backend}}
+    mvc:
+        servlet:
+            path: /anible-wizard
 server:
-  port: ${SERVER_PORT:8080}
+    port: ${SERVER_PORT:8080}
 
 springdoc:
-  swagger-ui:
-    path: /swagger-ui.html
+    swagger-ui:
+        path: /swagger-ui.html

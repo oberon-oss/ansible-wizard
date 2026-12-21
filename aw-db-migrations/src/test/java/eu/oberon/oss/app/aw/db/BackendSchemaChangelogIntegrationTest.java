@@ -1,9 +1,9 @@
 package eu.oberon.oss.app.aw.db;
 
-import eu.oberon.oss.app.ab.rest.backend.entity.AnsibleConnection;
-import eu.oberon.oss.app.ab.rest.backend.entity.AnsibleUser;
-import eu.oberon.oss.app.ab.rest.backend.entity.ControlNode;
-import eu.oberon.oss.app.ab.rest.backend.entity.NodeLogin;
+import eu.oberon.oss.app.rest.backend.entity.AnsibleConnection;
+import eu.oberon.oss.app.rest.backend.entity.AnsibleUser;
+import eu.oberon.oss.app.rest.backend.entity.ControlNode;
+import eu.oberon.oss.app.rest.backend.entity.NodeLogin;
 import org.hibernate.SessionFactory;
 import org.hibernate.boot.MetadataSources;
 import org.hibernate.boot.model.naming.PhysicalNamingStrategySnakeCaseImpl;
@@ -92,6 +92,22 @@ class BackendSchemaChangelogIntegrationTest {
                             "('id', 'rev', 'revtype', 'version', 'created_date', 'created_by', " +
                             "'last_modified_date', 'updated_by', 'fully_qualified_domain_name', " +
                             "'address', 'control_node_id')))") );
+            assertEquals(4, queryInt(connection,
+                    "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' " +
+                            "AND table_name IN ('ansible_users', 'ansible_users_aud') " +
+                            "AND column_name IN ('name', 'ssh_username')"));
+            assertEquals(2, queryInt(connection,
+                    "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' " +
+                            "AND table_name = 'ansible_users' AND column_name IN ('name', 'ssh_username') " +
+                            "AND is_nullable = 'NO'"));
+            assertEquals(1, queryInt(connection,
+                    "SELECT COUNT(*) FROM information_schema.table_constraints WHERE table_schema = 'public' " +
+                            "AND table_name = 'ansible_users' AND constraint_name = 'uk_ansible_users_name' " +
+                            "AND constraint_type = 'UNIQUE'"));
+            assertEquals(1, queryInt(connection,
+                    "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' " +
+                            "AND table_name = 'ansible_users' AND column_name = 'enabled' " +
+                            "AND column_default = 'false'"));
             assertEquals(2, queryInt(connection,
                     "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' " +
                             "AND table_name = 'revinfo' AND column_name IN ('rev', 'revtstmp')"));
@@ -110,10 +126,10 @@ class BackendSchemaChangelogIntegrationTest {
         }
 
         try (Connection connection = DriverManager.getConnection(jdbcUrl("postgres"), "postgres", "postgres")) {
-            assertEquals(21, queryInt(connection,
+            assertEquals(22, queryInt(connection,
                     "SELECT COUNT(*) FROM public.databasechangelog WHERE author = 'TigerLilly64' " +
                             "AND target_database = 'db_backend'"));
-            assertEquals(18, queryInt(connection,
+            assertEquals(19, queryInt(connection,
                     "SELECT COUNT(*) FROM public.databasechangelog WHERE author = 'TigerLilly64' " +
                             "AND target_database = 'db_backend' " +
                             "AND filename LIKE 'db/changelog-backend/%'"));
@@ -172,7 +188,8 @@ class BackendSchemaChangelogIntegrationTest {
             ansibleConnection.setControlNode(controlNode);
             controlNode.setAnsibleConnections(Set.of(ansibleConnection));
             AnsibleUser ansibleUser = AnsibleUser.builder()
-                    .username("audit-test-user")
+                    .name("audit-test-user")
+                    .sshUsername("audit-test-user")
                     .build();
             NodeLogin nodeLogin = NodeLogin.builder()
                     .ansibleUser(ansibleUser)

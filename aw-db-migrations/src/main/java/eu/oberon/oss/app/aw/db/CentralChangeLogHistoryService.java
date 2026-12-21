@@ -18,7 +18,7 @@ public class CentralChangeLogHistoryService extends StandardChangeLogHistoryServ
 
     @Override
     public boolean supports(Database database) {
-        return "postgresql".equalsIgnoreCase(database.getShortName());
+        return "PostgreSQL".equalsIgnoreCase(database.getShortName());
     }
 
     @Override

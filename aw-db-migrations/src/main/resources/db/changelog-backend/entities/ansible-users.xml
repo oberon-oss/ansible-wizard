@@ -6,26 +6,38 @@
         https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
     <changeSet id="backend-create-ansible-users-table" author="TigerLilly64">
         <preConditions onFail="MARK_RAN">
-            <not><tableExists tableName="ansible_users"/></not>
+            <not>
+                <tableExists tableName="ansible_users"/>
+            </not>
         </preConditions>
         <createTable tableName="ansible_users">
             <column name="id" type="uuid"/>
-            <column name="version" type="bigint"><constraints nullable="false"/></column>
+            <column name="version" type="bigint">
+                <constraints nullable="false"/>
+            </column>
             <column name="created_date" type="timestamp with time zone"/>
             <column name="created_by" type="varchar(255)"/>
             <column name="last_modified_date" type="timestamp with time zone"/>
             <column name="updated_by" type="varchar(255)"/>
-            <column name="username" type="varchar(255)"/>
-            <column name="password" type="varchar(255)"/>
-            <column name="enabled" type="boolean"/>
-            <column name="ssh_public_key" type="varchar(255)"/>
-            <column name="ssh_private_key" type="varchar(255)"/>
+            <column name="name" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="enabled" type="boolean" defaultValueBoolean="false"/>
+            <column name="ssh_username" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ssh_public_key_path" type="varchar(255)"/>
+            <column name="ssh_private_key_path" type="varchar(255)"/>
+            <column name="ssh_user_password" type="varchar(255)"/>
             <column name="ssh_private_key_passphrase" type="varchar(255)"/>
         </createTable>
     </changeSet>
+
     <changeSet id="backend-create-ansible-users-audit-table" author="TigerLilly64">
         <preConditions onFail="MARK_RAN">
-            <not><tableExists tableName="ansible_users_aud"/></not>
+            <not>
+                <tableExists tableName="ansible_users_aud"/>
+            </not>
         </preConditions>
         <createTable tableName="ansible_users_aud">
             <column name="id" type="uuid"/>
@@ -36,25 +48,45 @@
             <column name="created_by" type="varchar(255)"/>
             <column name="last_modified_date" type="timestamp with time zone"/>
             <column name="updated_by" type="varchar(255)"/>
-            <column name="username" type="varchar(255)"/>
-            <column name="password" type="varchar(255)"/>
+            <column name="name" type="varchar(255)"/>
             <column name="enabled" type="boolean"/>
-            <column name="ssh_public_key" type="varchar(255)"/>
-            <column name="ssh_private_key" type="varchar(255)"/>
+            <column name="ssh_username" type="varchar(255)"/>
+            <column name="ssh_public_key_path" type="varchar(255)"/>
+            <column name="ssh_private_key_path" type="varchar(255)"/>
+            <column name="ssh_user_password" type="varchar(255)"/>
             <column name="ssh_private_key_passphrase" type="varchar(255)"/>
         </createTable>
     </changeSet>
+
     <changeSet id="backend-add-ansible-users-primary-key" author="TigerLilly64">
         <preConditions onFail="MARK_RAN">
-            <not><primaryKeyExists tableName="ansible_users" primaryKeyName="pk_ansible_users"/></not>
+            <not>
+                <primaryKeyExists tableName="ansible_users" primaryKeyName="pk_ansible_users"/>
+            </not>
         </preConditions>
         <addPrimaryKey tableName="ansible_users" columnNames="id" constraintName="pk_ansible_users"/>
     </changeSet>
+
+    <changeSet id="backend-add-ansible-users-name-unique-constraint" author="TigerLilly64">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <uniqueConstraintExists tableName="ansible_users" constraintName="uk_ansible_users_name"/>
+            </not>
+        </preConditions>
+        <addUniqueConstraint tableName="ansible_users" columnNames="name"
+                             constraintName="uk_ansible_users_name"/>
+    </changeSet>
+
     <changeSet id="backend-add-ansible-users-audit-keys" author="TigerLilly64">
         <preConditions onFail="MARK_RAN">
             <and>
-                <not><primaryKeyExists tableName="ansible_users_aud" primaryKeyName="pk_ansible_users_aud"/></not>
-                <not><foreignKeyConstraintExists foreignKeyName="fk_ansible_users_aud_revinfo" foreignKeyTableName="ansible_users_aud"/></not>
+                <not>
+                    <primaryKeyExists tableName="ansible_users_aud" primaryKeyName="pk_ansible_users_aud"/>
+                </not>
+                <not>
+                    <foreignKeyConstraintExists foreignKeyName="fk_ansible_users_aud_revinfo"
+                                                foreignKeyTableName="ansible_users_aud"/>
+                </not>
             </and>
         </preConditions>
         <addPrimaryKey tableName="ansible_users_aud" columnNames="id, rev" constraintName="pk_ansible_users_aud"/>

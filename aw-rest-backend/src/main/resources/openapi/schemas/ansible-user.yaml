@@ -1,0 +1,36 @@
+type: object
+properties:
+    id:
+        type: string
+        format: uuid
+        readOnly: true
+
+    name:
+        type: string
+
+    enabled:
+        type: boolean
+        default: false
+
+    ssh_username:
+        type: string
+
+    ssh_public_key_path:
+        type: string
+
+    ssh_private_key_path:
+        type: string
+        writeOnly: true
+
+    ssh_user_password:
+        type: string
+        format: password
+        writeOnly: true
+
+    ssh_private_key_passphrase:
+        type: string
+        format: password
+        writeOnly: true
+required:
+    - name
+    - username
