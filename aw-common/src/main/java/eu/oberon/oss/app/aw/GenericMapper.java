@@ -1,5 +1,9 @@
 package eu.oberon.oss.app.aw;
 
+import eu.oberon.oss.app.aw.entity.BaseEntity;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+
 import java.util.Arrays;
 import java.util.Collection;
 
@@ -12,7 +16,7 @@ import java.util.Collection;
  * @author TigerLilly64
  * @since 1.0.0
  */
-public interface GenericMapper<E, D> {
+public interface GenericMapper<E extends BaseEntity, D> {
     /**
      * Converts an entity to a DTO.
      *
@@ -87,4 +91,16 @@ public interface GenericMapper<E, D> {
         return dtoCollection.stream().map(this::toEntity).toList();
     }
 
+    /**
+     * Updates an entity with the values from a DTO.
+     * <p>
+     * Note: the id field will be ignored.
+     *
+     * @param dto    the DTO containing the updated values
+     * @param entity the entity to update
+     *
+     * @since 1.0.0
+     */
+    @Mapping(target = "id", ignore = true)
+    void updateEntity(D dto, @MappingTarget E entity);
 }
