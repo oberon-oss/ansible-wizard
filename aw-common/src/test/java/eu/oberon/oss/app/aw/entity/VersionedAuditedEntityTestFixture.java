@@ -9,6 +9,7 @@ import lombok.Setter;
 @Getter
 @Entity
 @Table(name = "versioned_audited_entity_test")
+@SuppressWarnings("JpaDataSourceORMInspection")
 public class VersionedAuditedEntityTestFixture extends VersionedAuditedEntity {
 
     private String name;

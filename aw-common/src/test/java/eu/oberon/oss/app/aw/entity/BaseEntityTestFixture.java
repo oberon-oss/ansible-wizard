@@ -5,6 +5,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 
+@SuppressWarnings("JpaDataSourceORMInspection")
 @Setter
 @Getter
 @Entity
