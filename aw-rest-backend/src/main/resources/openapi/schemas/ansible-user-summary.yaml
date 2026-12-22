@@ -1,0 +1,16 @@
+title: AnsibleUserSummary
+type: object
+properties:
+    id:
+        type: string
+        format: uuid
+        readOnly: true
+    name:
+        type: string
+    enabled:
+        type: boolean
+        default: false
+    ssh_username:
+        type: string
+required:
+    - name

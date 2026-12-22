@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+    <changeSet id="backend-create-ansible-user-field-change-table" author="TigerLilly64">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="ansible_user_field_change"/>
+            </not>
+        </preConditions>
+        <createTable tableName="ansible_user_field_change">
+            <column name="id" type="uuid">
+                <constraints nullable="false"/>
+            </column>
+            <column name="change_id" type="uuid">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ansible_user_id" type="uuid">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_at" type="timestamp with time zone" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="changed_by" type="varchar(255)"/>
+            <column name="field_name" type="varchar(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="modification_type" type="varchar(16)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addPrimaryKey tableName="ansible_user_field_change" columnNames="id"
+                       constraintName="pk_ansible_user_field_change"/>
+        <addUniqueConstraint tableName="ansible_user_field_change"
+                             columnNames="change_id, ansible_user_id, field_name"
+                             constraintName="uk_ansible_user_field_change_group_field"/>
+        <addForeignKeyConstraint baseTableName="ansible_user_field_change" baseColumnNames="ansible_user_id"
+                                 constraintName="fk_ansible_user_field_change_user"
+                                 referencedTableName="ansible_users" referencedColumnNames="id"
+                                 onDelete="RESTRICT"/>
+        <createIndex tableName="ansible_user_field_change" indexName="ix_ansible_user_field_change_user_changed_at">
+            <column name="ansible_user_id"/>
+            <column name="changed_at" descending="true"/>
+        </createIndex>
+        <sql>ALTER TABLE ansible_user_field_change
+            ADD CONSTRAINT ck_ansible_user_field_change_field_name
+            CHECK (field_name IN ('ssh_public_key', 'ssh_private_key', 'ssh_user_password', 'ssh_private_key_passphrase'));
+        </sql>
+        <sql>ALTER TABLE ansible_user_field_change
+            ADD CONSTRAINT ck_ansible_user_field_change_modification_type
+            CHECK (modification_type IN ('FIELD_SET', 'FIELD_MODIFIED', 'FIELD_CLEARED'));
+        </sql>
+    </changeSet>
+</databaseChangeLog>

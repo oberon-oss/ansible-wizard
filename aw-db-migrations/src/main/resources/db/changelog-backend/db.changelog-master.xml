@@ -12,6 +12,7 @@
     <include file="entities/control-nodes.xml" relativeToChangelogFile="true"/>
     <include file="entities/ansible-connections.xml" relativeToChangelogFile="true"/>
     <include file="entities/ansible-users.xml" relativeToChangelogFile="true"/>
+    <include file="entities/ansible-user-field-change.xml" relativeToChangelogFile="true"/>
     <include file="entities/node-logins.xml" relativeToChangelogFile="true"/>
 
 

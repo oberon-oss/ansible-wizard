@@ -67,11 +67,11 @@ class BackendSchemaChangelogIntegrationTest {
     @Test
     void createsControlNodeRelationshipAndAuditHistoryInBackendDatabaseOnly() throws SQLException {
         try (Connection connection = DriverManager.getConnection(jdbcUrl("db_backend"), "postgres", "postgres")) {
-            assertEquals(9, queryInt(connection,
+            assertEquals(10, queryInt(connection,
                     "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' " +
                             "AND table_name IN ('control_nodes', 'ansible_connections', 'control_nodes_aud', " +
                             "'ansible_connections_aud', 'ansible_users', 'node_logins', 'ansible_users_aud', " +
-                            "'node_logins_aud', 'revinfo')"));
+                            "'node_logins_aud', 'ansible_user_field_change', 'revinfo')"));
             try (var statement = connection.createStatement();
                  var result = statement.executeQuery(
                          "SELECT is_nullable FROM information_schema.columns WHERE table_schema = 'public' " +
@@ -96,6 +96,15 @@ class BackendSchemaChangelogIntegrationTest {
                     "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' " +
                             "AND table_name IN ('ansible_users', 'ansible_users_aud') " +
                             "AND column_name IN ('name', 'ssh_username')"));
+            assertEquals(2, queryInt(connection,
+                    "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' " +
+                            "AND table_name = 'ansible_users' " +
+                            "AND column_name IN ('ssh_public_key', 'ssh_private_key') AND data_type = 'text'"));
+            assertEquals(0, queryInt(connection,
+                    "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' " +
+                            "AND table_name = 'ansible_users_aud' " +
+                            "AND column_name IN ('ssh_public_key', 'ssh_private_key', 'ssh_user_password', " +
+                            "'ssh_private_key_passphrase')"));
             assertEquals(2, queryInt(connection,
                     "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' " +
                             "AND table_name = 'ansible_users' AND column_name IN ('name', 'ssh_username') " +
@@ -123,13 +132,31 @@ class BackendSchemaChangelogIntegrationTest {
                             "AND table_name IN ('control_nodes_aud', 'ansible_connections_aud', " +
                             "'ansible_users_aud', 'node_logins_aud') " +
                             "AND constraint_type = 'FOREIGN KEY'"));
+            assertEquals(7, queryInt(connection,
+                    "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' " +
+                            "AND table_name = 'ansible_user_field_change'"));
+            assertEquals(2, queryInt(connection,
+                    "SELECT COUNT(*) FROM information_schema.table_constraints WHERE table_schema = 'public' " +
+                            "AND table_name = 'ansible_user_field_change' " +
+                            "AND constraint_name IN ('ck_ansible_user_field_change_field_name', " +
+                            "'ck_ansible_user_field_change_modification_type') " +
+                            "AND constraint_type = 'CHECK'"));
+            assertEquals(1, queryInt(connection,
+                    "SELECT COUNT(*) FROM information_schema.table_constraints WHERE table_schema = 'public' " +
+                            "AND table_name = 'ansible_user_field_change' " +
+                            "AND constraint_name = 'fk_ansible_user_field_change_user' " +
+                            "AND constraint_type = 'FOREIGN KEY'"));
+            assertEquals(1, queryInt(connection,
+                    "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' " +
+                            "AND table_name = 'ansible_user_field_change' AND column_name = 'changed_at' " +
+                            "AND column_default IS NOT NULL AND is_nullable = 'NO'"));
         }
 
         try (Connection connection = DriverManager.getConnection(jdbcUrl("postgres"), "postgres", "postgres")) {
-            assertEquals(22, queryInt(connection,
+            assertEquals(23, queryInt(connection,
                     "SELECT COUNT(*) FROM public.databasechangelog WHERE author = 'TigerLilly64' " +
                             "AND target_database = 'db_backend'"));
-            assertEquals(19, queryInt(connection,
+            assertEquals(20, queryInt(connection,
                     "SELECT COUNT(*) FROM public.databasechangelog WHERE author = 'TigerLilly64' " +
                             "AND target_database = 'db_backend' " +
                             "AND filename LIKE 'db/changelog-backend/%'"));

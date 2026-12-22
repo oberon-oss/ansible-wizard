@@ -15,16 +15,17 @@ properties:
     ssh_username:
         type: string
 
-    ssh_public_key_path:
-        type: string
-
-    ssh_private_key_path:
-        type: string
-        writeOnly: true
-
+    # The following fields contain sensitive information and should be handled with care
     ssh_user_password:
         type: string
         format: password
+        writeOnly: true
+
+    ssh_public_key:
+        type: string
+
+    ssh_private_key:
+        type: string
         writeOnly: true
 
     ssh_private_key_passphrase:
@@ -33,4 +34,4 @@ properties:
         writeOnly: true
 required:
     - name
-    - username
+    - ssh_username

@@ -1,15 +1,12 @@
 package eu.oberon.oss.app.rest.backend.entity;
 
-import eu.oberon.oss.app.aw.converters.PathAttributeConverter;
 import eu.oberon.oss.app.aw.entity.VersionedAuditedEntity;
 import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import lombok.*;
 import org.hibernate.envers.Audited;
-
-import java.nio.file.Path;
+import org.hibernate.envers.NotAudited;
 
 @Entity
 @Getter
@@ -30,14 +27,18 @@ public class AnsibleUser extends VersionedAuditedEntity {
     @Column(nullable = false)
     private String sshUsername;
 
-    @Convert(converter = PathAttributeConverter.class)
-    private Path sshPublicKeyPath;
+    @Column(columnDefinition = "text")
+    @NotAudited
+    private String sshPublicKey;
 
-    @Convert(converter = PathAttributeConverter.class)
-    private Path sshPrivateKeyPath;
+    @Column(columnDefinition = "text")
+    @NotAudited
+    private String sshPrivateKey;
 
+    @NotAudited
     private String sshUserPassword;
 
+    @NotAudited
     private String sshPrivateKeyPassphrase;
 
 }
