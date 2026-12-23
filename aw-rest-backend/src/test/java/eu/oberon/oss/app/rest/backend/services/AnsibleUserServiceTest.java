@@ -134,6 +134,23 @@ class AnsibleUserServiceTest {
     }
 
     @Test
+    void rejectsUpdateWhenNameBelongsToAnotherActiveAnsibleUser() {
+        UUID id = UUID.randomUUID();
+        AnsibleUserDto dto = new AnsibleUserDto("existing-user", "ssh-user");
+        AnsibleUser user = AnsibleUser.builder().name("ansible-user").build();
+        user.setVersion(3L);
+        when(ansibleUserRepository.findById(id)).thenReturn(Optional.of(user));
+        when(ansibleUserRepository.existsByName(dto.getName())).thenReturn(true);
+
+        assertThrows(ResourceAlreadyExistsException.class,
+                () -> ansibleUserService.updateAnsibleUser(id, 3L, dto));
+
+        verify(ansibleUserRepository).existsByName(dto.getName());
+        verifyNoInteractions(ansibleUserMapper);
+        verify(ansibleUserRepository, never()).save(org.mockito.ArgumentMatchers.any(AnsibleUser.class));
+    }
+
+    @Test
     void rejectsAnsibleUserUpdateWithoutPasswordOrPrivateKey() {
         UUID id = UUID.randomUUID();
         AnsibleUserDto dto = new AnsibleUserDto("updated-user", "ssh-user");
@@ -166,14 +183,14 @@ class AnsibleUserServiceTest {
     @Test
     void rejectsAnsibleUserUpdateWhenVersionDoesNotMatch() {
         UUID id = UUID.randomUUID();
+        AnsibleUserDto dto = new AnsibleUserDto("updated-user", "ssh-user");
         AnsibleUser user = AnsibleUser.builder().name("ansible-user").build();
         user.setSshPrivateKey("private-key");
         user.setVersion(4L);
         when(ansibleUserRepository.findById(id)).thenReturn(Optional.of(user));
 
         var exception = assertThrows(ResponseStatusException.class,
-                () -> ansibleUserService.updateAnsibleUser(id, 3L,
-                        new AnsibleUserDto("updated-user", "ssh-user")));
+                () -> ansibleUserService.updateAnsibleUser(id, 3L, dto));
 
         assertEquals(HttpStatus.PRECONDITION_FAILED, exception.getStatusCode());
         verifyNoInteractions(ansibleUserMapper);

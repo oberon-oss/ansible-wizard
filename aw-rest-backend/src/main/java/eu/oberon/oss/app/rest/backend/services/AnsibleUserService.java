@@ -114,6 +114,11 @@ public class AnsibleUserService {
                         "Ansible user has changed since it was retrieved");
             }
 
+            if (!Objects.equals(ansibleUser.getName(), ansibleUserDto.getName())
+                    && ansibleUserRepository.existsByName(ansibleUserDto.getName())) {
+                throw new ResourceAlreadyExistsException(
+                        "Ansible user with name " + ansibleUserDto.getName() + " already exists");
+            }
 
             ansibleUserMapper.updateEntity(ansibleUserDto, ansibleUser);
             check(ansibleUser);

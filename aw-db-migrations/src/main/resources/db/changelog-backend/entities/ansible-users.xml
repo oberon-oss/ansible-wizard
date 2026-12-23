@@ -33,6 +33,19 @@
         </createTable>
     </changeSet>
 
+    <changeSet id="backend-add-ansible-users-deleted-column" author="TigerLilly64">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="ansible_users" columnName="deleted"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="ansible_users">
+            <column name="deleted" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
     <changeSet id="backend-create-ansible-users-audit-table" author="TigerLilly64">
         <preConditions onFail="MARK_RAN">
             <not>
@@ -63,14 +76,13 @@
         <addPrimaryKey tableName="ansible_users" columnNames="id" constraintName="pk_ansible_users"/>
     </changeSet>
 
-    <changeSet id="backend-add-ansible-users-name-unique-constraint" author="TigerLilly64">
+    <changeSet id="backend-add-ansible-users-active-name-unique-index" author="TigerLilly64">
         <preConditions onFail="MARK_RAN">
             <not>
-                <uniqueConstraintExists tableName="ansible_users" constraintName="uk_ansible_users_name"/>
+                <indexExists tableName="ansible_users" indexName="uk_ansible_users_active_name"/>
             </not>
         </preConditions>
-        <addUniqueConstraint tableName="ansible_users" columnNames="name"
-                             constraintName="uk_ansible_users_name"/>
+        <sql>CREATE UNIQUE INDEX uk_ansible_users_active_name ON ansible_users (name) WHERE deleted = false</sql>
     </changeSet>
 
     <changeSet id="backend-add-ansible-users-audit-keys" author="TigerLilly64">

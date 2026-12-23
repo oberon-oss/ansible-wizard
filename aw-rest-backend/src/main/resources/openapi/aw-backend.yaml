@@ -109,6 +109,10 @@ paths:
                             description: Strong entity tag for the updated Ansible user version
                             schema:
                                 type: string
+                422:
+                    description: The provided Ansible user data is invalid
+                409:
+                    description: An Ansible user with the requested name already exists
                 412:
                     description: The Ansible user has changed since the supplied If-Match entity tag was issued
                 404:
@@ -127,12 +131,12 @@ paths:
             tags:
                 - ansible-user
             operationId: deleteAnsibleUser
-            description: Delete an Ansible user.
+            description: Soft-delete an Ansible user. The record is retained and hidden from normal queries.
             parameters:
                 -   $ref: '#/components/parameters/Id'
             responses:
                 204:
-                    description: Ansible user updated
+                    description: Ansible successfully removed.
                 404:
                     description: Ansible user not found
                 401:
