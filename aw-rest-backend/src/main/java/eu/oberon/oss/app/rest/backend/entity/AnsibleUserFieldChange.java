@@ -2,6 +2,8 @@ package eu.oberon.oss.app.rest.backend.entity;
 
 import eu.oberon.oss.app.aw.entity.BaseEntity;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import lombok.*;
 
@@ -52,9 +54,10 @@ public class AnsibleUserFieldChange extends BaseEntity {
         FIELD_CLEARED
     }
 
-    private UUID ansibleUserID;
 
-    private UUID changeID;
+    private UUID ansibleUserId;
+
+    private UUID changeId;
 
     private Instant changedAt;
 
@@ -62,6 +65,7 @@ public class AnsibleUserFieldChange extends BaseEntity {
 
     private String fieldName;
 
+    @Enumerated(EnumType.STRING)
     private ModificationType modificationType;
 
 }

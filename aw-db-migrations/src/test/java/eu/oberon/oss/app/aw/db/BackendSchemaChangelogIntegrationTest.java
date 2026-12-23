@@ -94,7 +94,7 @@ class BackendSchemaChangelogIntegrationTest {
                 "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' " +
                         "AND table_name IN ('control_nodes', 'ansible_connections', 'control_nodes_aud', " +
                         "'ansible_connections_aud', 'ansible_users', 'node_logins', 'ansible_users_aud', " +
-                        "'node_logins_aud', 'ansible_user_field_change', 'revinfo')"));
+                        "'node_logins_aud', 'ansible_user_field_changes', 'revinfo')"));
         try (var statement = connection.createStatement();
              var result = statement.executeQuery(
                      "SELECT is_nullable FROM information_schema.columns WHERE table_schema = 'public' " +
@@ -174,21 +174,25 @@ class BackendSchemaChangelogIntegrationTest {
     private static void assertFieldChangeSchema(Connection connection) throws SQLException {
         assertEquals(7, queryInt(connection,
                 "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' " +
-                        "AND table_name = 'ansible_user_field_change'"));
+                        "AND table_name = 'ansible_user_field_changes'"));
+        assertEquals(1, queryInt(connection,
+                "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' " +
+                        "AND table_name = 'ansible_user_field_changes' AND column_name = 'modification_type' " +
+                        "AND udt_name = 'varchar'"));
         assertEquals(2, queryInt(connection,
                 "SELECT COUNT(*) FROM information_schema.table_constraints WHERE table_schema = 'public' " +
-                        "AND table_name = 'ansible_user_field_change' " +
-                        "AND constraint_name IN ('ck_ansible_user_field_change_field_name', " +
-                        "'ck_ansible_user_field_change_modification_type') " +
+                        "AND table_name = 'ansible_user_field_changes' " +
+                        "AND constraint_name IN ('ck_ansible_user_field_changes_field_name', " +
+                        "'ck_ansible_user_field_changes_modification_type') " +
                         "AND constraint_type = 'CHECK'"));
         assertEquals(1, queryInt(connection,
                 "SELECT COUNT(*) FROM information_schema.table_constraints WHERE table_schema = 'public' " +
-                        "AND table_name = 'ansible_user_field_change' " +
-                        "AND constraint_name = 'fk_ansible_user_field_change_user' " +
+                        "AND table_name = 'ansible_user_field_changes' " +
+                        "AND constraint_name = 'fk_ansible_user_field_changes_user' " +
                         "AND constraint_type = 'FOREIGN KEY'"));
         assertEquals(1, queryInt(connection,
                 "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' " +
-                        "AND table_name = 'ansible_user_field_change' AND column_name = 'changed_at' " +
+                        "AND table_name = 'ansible_user_field_changes' AND column_name = 'changed_at' " +
                         "AND column_default IS NOT NULL AND is_nullable = 'NO'"));
     }
 
