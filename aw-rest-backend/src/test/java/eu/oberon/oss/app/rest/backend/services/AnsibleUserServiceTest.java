@@ -47,6 +47,7 @@ class AnsibleUserServiceTest {
     void createsAndReturnsAnsibleUserWhenNameDoesNotExist() {
         AnsibleUserDto ansibleUserDto = new AnsibleUserDto("ansible-user", "ssh-user-name");
         AnsibleUser mappedUser = AnsibleUser.builder().name("ansible-user").build();
+        mappedUser.setSshUserPassword("password");
         AnsibleUser savedUser = AnsibleUser.builder().name("ansible-user").build();
         when(ansibleUserRepository.existsByName(ansibleUserDto.getName())).thenReturn(false);
         when(ansibleUserMapper.toEntity(ansibleUserDto)).thenReturn(mappedUser);
@@ -58,6 +59,21 @@ class AnsibleUserServiceTest {
         verify(ansibleUserRepository).existsByName(ansibleUserDto.getName());
         verify(ansibleUserMapper).toEntity(ansibleUserDto);
         verify(ansibleUserRepository).save(mappedUser);
+    }
+
+    @Test
+    void rejectsAnsibleUserWithoutPasswordOrPrivateKey() {
+        AnsibleUserDto ansibleUserDto = new AnsibleUserDto("ansible-user", "ssh-user-name");
+        AnsibleUser mappedUser = AnsibleUser.builder().name("ansible-user").build();
+        when(ansibleUserRepository.existsByName(ansibleUserDto.getName())).thenReturn(false);
+        when(ansibleUserMapper.toEntity(ansibleUserDto)).thenReturn(mappedUser);
+
+        var exception = assertThrows(ResponseStatusException.class,
+                () -> ansibleUserService.createAnsibleUser(ansibleUserDto));
+
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, exception.getStatusCode());
+        verify(ansibleUserMapper).toEntity(ansibleUserDto);
+        verify(ansibleUserRepository, never()).save(org.mockito.ArgumentMatchers.any(AnsibleUser.class));
     }
 
     @Test
@@ -103,6 +119,7 @@ class AnsibleUserServiceTest {
         UUID id = UUID.randomUUID();
         AnsibleUserDto dto = new AnsibleUserDto("updated-user", "ssh-user");
         AnsibleUser user = AnsibleUser.builder().name("ansible-user").build();
+        user.setSshPrivateKey("private-key");
         user.setId(id);
         user.setVersion(3L);
         when(ansibleUserRepository.findById(id)).thenReturn(Optional.of(user));
@@ -114,6 +131,22 @@ class AnsibleUserServiceTest {
         verify(ansibleUserRepository).findById(id);
         verify(ansibleUserMapper).updateEntity(dto, user);
         verify(ansibleUserRepository).save(user);
+    }
+
+    @Test
+    void rejectsAnsibleUserUpdateWithoutPasswordOrPrivateKey() {
+        UUID id = UUID.randomUUID();
+        AnsibleUserDto dto = new AnsibleUserDto("updated-user", "ssh-user");
+        AnsibleUser user = AnsibleUser.builder().name("ansible-user").build();
+        user.setVersion(3L);
+        when(ansibleUserRepository.findById(id)).thenReturn(Optional.of(user));
+
+        var exception = assertThrows(ResponseStatusException.class,
+                () -> ansibleUserService.updateAnsibleUser(id, 3L, dto));
+
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, exception.getStatusCode());
+        verify(ansibleUserMapper).updateEntity(dto, user);
+        verify(ansibleUserRepository, never()).save(org.mockito.ArgumentMatchers.any(AnsibleUser.class));
     }
 
     @Test
@@ -134,6 +167,7 @@ class AnsibleUserServiceTest {
     void rejectsAnsibleUserUpdateWhenVersionDoesNotMatch() {
         UUID id = UUID.randomUUID();
         AnsibleUser user = AnsibleUser.builder().name("ansible-user").build();
+        user.setSshPrivateKey("private-key");
         user.setVersion(4L);
         when(ansibleUserRepository.findById(id)).thenReturn(Optional.of(user));
 
@@ -150,6 +184,7 @@ class AnsibleUserServiceTest {
     void mapsConcurrentOptimisticLockFailureToPreconditionFailed() {
         UUID id = UUID.randomUUID();
         AnsibleUser user = AnsibleUser.builder().name("ansible-user").build();
+        user.setSshPrivateKey("private-key");
         user.setVersion(4L);
         AnsibleUserDto dto = new AnsibleUserDto("updated-user", "ssh-user");
         when(ansibleUserRepository.findById(id)).thenReturn(Optional.of(user));

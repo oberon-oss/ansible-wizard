@@ -40,8 +40,9 @@ public class AnsibleUserService {
         if (ansibleUserRepository.existsByName(ansibleUserDto.getName())) {
             throw new ResourceAlreadyExistsException("Ansible user with name " + ansibleUserDto.getName() + " already exists");
         }
-
-        return ansibleUserRepository.save(ansibleUserMapper.toEntity(ansibleUserDto));
+        AnsibleUser ansibleUser = ansibleUserMapper.toEntity(ansibleUserDto);
+        check(ansibleUser);
+        return ansibleUserRepository.save(ansibleUser);
     }
 
     /**
@@ -113,7 +114,10 @@ public class AnsibleUserService {
                         "Ansible user has changed since it was retrieved");
             }
 
+
             ansibleUserMapper.updateEntity(ansibleUserDto, ansibleUser);
+            check(ansibleUser);
+
             try {
                 return ansibleUserRepository.save(ansibleUser);
             } catch (OptimisticLockingFailureException exception) {
@@ -121,5 +125,18 @@ public class AnsibleUserService {
                         "Ansible user was concurrently modified", exception);
             }
         });
+    }
+
+    private void check(AnsibleUser ansibleUser) {
+
+        // User exists
+        if (isNullOrBlank(ansibleUser.getSshUserPassword()) && isNullOrBlank(ansibleUser.getSshPrivateKey())) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, "Ansible user has no password or private key");
+        }
+
+    }
+
+    private boolean isNullOrBlank(String s) {
+        return s == null || s.isBlank();
     }
 }
