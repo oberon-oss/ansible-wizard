@@ -130,9 +130,10 @@ class AnsibleUserControllerTest {
 
     @Test
     void rejectsMalformedIfMatchHeader() {
+        UUID id = UUID.randomUUID();
+        AnsibleUserDto ansibleUserDto = new AnsibleUserDto("ansible-user", "ssh-user");
         var exception = org.junit.jupiter.api.Assertions.assertThrows(ResponseStatusException.class,
-                () -> ansibleUserController.updateAnsibleUser(UUID.randomUUID(), "*",
-                        new AnsibleUserDto("ansible-user", "ssh-user")));
+                () -> ansibleUserController.updateAnsibleUser(id, "*", ansibleUserDto));
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
     }

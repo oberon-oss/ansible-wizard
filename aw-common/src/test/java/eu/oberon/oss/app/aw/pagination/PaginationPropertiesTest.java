@@ -40,9 +40,11 @@ class PaginationPropertiesTest {
 
     @Test
     void rejectsNegativePageNumbersAndNonPositivePageSizes() {
+        Sort sort = Sort.unsorted();
+
         assertThrows(IllegalArgumentException.class,
-                () -> paginationProperties.toPageable(-1, 20, Sort.unsorted()));
+                () -> paginationProperties.toPageable(-1, 20, sort));
         assertThrows(IllegalArgumentException.class,
-                () -> paginationProperties.toPageable(0, 0, Sort.unsorted()));
+                () -> paginationProperties.toPageable(0, 0, sort));
     }
 }
