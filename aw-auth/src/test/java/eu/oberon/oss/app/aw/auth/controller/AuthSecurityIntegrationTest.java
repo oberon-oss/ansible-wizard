@@ -20,6 +20,7 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.util.Base64;
+import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -43,7 +44,7 @@ class AuthSecurityIntegrationTest {
     @DynamicPropertySource
     static void authProperties(DynamicPropertyRegistry registry) {
         registry.add("auth.username", () -> "bootstrap");
-        registry.add("auth.password-hash", () -> PASSWORD_HASH);
+        registry.add("auth.password-hash", () -> Objects.requireNonNull(PASSWORD_HASH));
         registry.add("auth.jwt.private-key-base64", () -> Base64.getEncoder().encodeToString(KEY_PAIR.getPrivate().getEncoded()));
         registry.add("auth.jwt.public-key-base64", () -> Base64.getEncoder().encodeToString(KEY_PAIR.getPublic().getEncoded()));
         registry.add("auth.jwt.issuer", () -> "ansible-wizard-auth");
