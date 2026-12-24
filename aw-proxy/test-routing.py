@@ -111,6 +111,8 @@ def run_tests():
                 "/ansible-wizard/api/v1/ansible-user?page=1")
     assert_echo("/ansible-wizard/auth/login?source=swagger", "auth", "/auth/login?source=swagger",
                 method="POST", body=b'{"username":"dev"}')
+    assert_redirect("/ansible-wizard/auth/swagger-ui.html", 302,
+                    "/ansible-wizard/auth/swagger-ui/index.html")
     assert_echo("/ansible-wizard/swagger-ui.html?deepLinking=true", "backend",
                 "/ansible-wizard/swagger-ui.html?deepLinking=true")
     assert_echo("/ansible-wizard/v3/api-docs?group=default", "backend",

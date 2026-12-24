@@ -1,5 +1,7 @@
 package eu.oberon.oss.app.aw.auth.config;
 
+import eu.oberon.oss.app.aw.auth.model.AuthUser;
+import eu.oberon.oss.app.aw.auth.repository.AuthUserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -10,34 +12,34 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.util.Base64;
+import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class AuthSecurityConfigurationTest {
 
     @Test
-    void authenticatesBootstrapUserWithConfiguredBcryptHash() {
+    void authenticatesDatabaseUserWithItsStoredBcryptHashAndRole() {
         AuthSecurityConfiguration configuration = new AuthSecurityConfiguration();
         PasswordEncoder passwordEncoder = configuration.passwordEncoder();
         String passwordHash = passwordEncoder.encode("correct-password");
-        UserDetailsService userDetailsService = configuration.userDetailsService("bootstrap", passwordHash);
+        AuthUserRepository repository = mock(AuthUserRepository.class);
+        when(repository.findByUsername("bootstrap")).thenReturn(Optional.of(
+                new AuthUser(1, "bootstrap", passwordHash, true, false, List.of("user-admin"))));
+        UserDetailsService userDetailsService = configuration.userDetailsService(repository);
         AuthenticationManager authenticationManager = configuration.authenticationManager(userDetailsService, passwordEncoder);
 
         var authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken("bootstrap", "correct-password"));
 
         assertEquals("bootstrap", authentication.getName());
-        assertEquals("ROLE_USER", authentication.getAuthorities().iterator().next().getAuthority());
+        assertEquals("ROLE_user-admin", authentication.getAuthorities().iterator().next().getAuthority());
         var incorrectCredentials = new UsernamePasswordAuthenticationToken("bootstrap", "incorrect-password");
         assertThrows(BadCredentialsException.class, () -> authenticationManager.authenticate(incorrectCredentials));
-    }
-
-    @Test
-    void rejectsMalformedBcryptPasswordHash() {
-        AuthSecurityConfiguration configuration = new AuthSecurityConfiguration();
-
-        assertThrows(IllegalStateException.class, () -> configuration.userDetailsService("bootstrap", "plaintext"));
     }
 
     @Test

@@ -79,13 +79,15 @@ class BackendSchemaChangelogIntegrationTest {
 
         try (Connection connection = DriverManager.getConnection(jdbcUrl("postgres"), "postgres", "postgres")) {
             assertBackendChangelog(connection);
-            for (String database : new String[]{"db_gui", "db_auth"}) {
-                assertNoChangelogForDatabase(connection, database);
-            }
+            assertNoChangelogForDatabase(connection, "db_gui");
+            assertAuthChangelog(connection);
         }
 
         for (String database : new String[]{"db_gui", "db_auth"}) {
             assertBackendTablesAbsent(database);
+        }
+        try (Connection connection = DriverManager.getConnection(jdbcUrl("db_auth"), "postgres", "postgres")) {
+            assertAuthSchema(connection);
         }
     }
 
@@ -221,6 +223,14 @@ class BackendSchemaChangelogIntegrationTest {
                         "AND target_database = '" + database + "'"));
     }
 
+    private static void assertAuthChangelog(Connection connection) throws SQLException {
+        assertEquals(1, queryInt(connection,
+                "SELECT COUNT(*) FROM public.databasechangelog WHERE author = 'TigerLilly64' " +
+                        "AND target_database = 'db_auth' " +
+                        "AND id = 'auth-create-users-and-roles' " +
+                        "AND filename LIKE 'db/changelog-auth/%'"));
+    }
+
     private static void assertBackendTablesAbsent(String database) throws SQLException {
         try (Connection connection = DriverManager.getConnection(jdbcUrl(database), "postgres", "postgres")) {
             assertEquals(0, queryInt(connection,
@@ -229,6 +239,19 @@ class BackendSchemaChangelogIntegrationTest {
                             "'ansible_connections_aud', 'ansible_users', 'node_logins', 'ansible_users_aud', " +
                             "'node_logins_aud', 'revinfo')"));
         }
+    }
+
+    private static void assertAuthSchema(Connection connection) throws SQLException {
+        assertEquals(3, queryInt(connection,
+                "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' " +
+                        "AND table_name IN ('auth_users', 'auth_roles', 'auth_user_roles')"));
+        assertEquals(1, queryInt(connection,
+                "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' " +
+                        "AND table_name = 'auth_users' AND column_name = 'must_change_password' " +
+                        "AND is_nullable = 'NO'"));
+        assertEquals(2, queryInt(connection,
+                "SELECT COUNT(*) FROM information_schema.table_constraints WHERE table_schema = 'public' " +
+                        "AND table_name = 'auth_user_roles' AND constraint_type = 'FOREIGN KEY'"));
     }
 
     @Test

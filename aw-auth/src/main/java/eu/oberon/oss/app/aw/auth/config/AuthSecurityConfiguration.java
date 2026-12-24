@@ -3,6 +3,8 @@ package eu.oberon.oss.app.aw.auth.config;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
+import eu.oberon.oss.app.aw.auth.repository.AuthUserRepository;
+import eu.oberon.oss.app.aw.auth.service.DatabaseUserDetailsService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,25 +16,31 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
-import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jwt.*;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
 import java.security.KeyPair;
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Collection;
 import java.util.List;
-import java.util.regex.Pattern;
 
 @Configuration
 @EnableWebSecurity
 public class AuthSecurityConfiguration {
-
-    private static final Pattern BCRYPT_HASH = Pattern.compile("\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}");
 
     @Bean
     PasswordEncoder passwordEncoder() {
@@ -40,15 +48,8 @@ public class AuthSecurityConfiguration {
     }
 
     @Bean
-    UserDetailsService userDetailsService(@Value("${auth.username}") String username,
-                                         @Value("${auth.password-hash}") String passwordHash) {
-        if (username.isBlank() || !BCRYPT_HASH.matcher(passwordHash).matches()) {
-            throw new IllegalStateException("AUTH_USERNAME and a BCrypt AUTH_PASSWORD_HASH must be configured");
-        }
-        return new InMemoryUserDetailsManager(User.withUsername(username)
-                .password(passwordHash)
-                .roles("USER")
-                .build());
+    UserDetailsService userDetailsService(AuthUserRepository authUserRepository) {
+        return new DatabaseUserDetailsService(authUserRepository);
     }
 
     @Bean
@@ -69,6 +70,38 @@ public class AuthSecurityConfiguration {
     }
 
     @Bean
+    JwtDecoder jwtDecoder(@Value("${auth.jwt.public-key-base64}") String publicKeyBase64,
+                          @Value("${auth.jwt.issuer}") String issuer,
+                          @Value("${auth.jwt.audience}") String audience) {
+        try {
+            if (publicKeyBase64.isBlank() || issuer.isBlank() || audience.isBlank()) {
+                throw new IllegalStateException("JWT public key, issuer, and audience must be configured");
+            }
+            var publicKey = (java.security.interfaces.RSAPublicKey) java.security.KeyFactory.getInstance("RSA")
+                    .generatePublic(new java.security.spec.X509EncodedKeySpec(
+                            Base64.getDecoder().decode(publicKeyBase64)));
+            if (publicKey.getModulus().bitLength() < 2048) {
+                throw new IllegalStateException("JWT RSA public key must be at least 2048 bits");
+            }
+            NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(publicKey)
+                    .signatureAlgorithm(SignatureAlgorithm.RS256)
+                    .build();
+            OAuth2TokenValidator<Jwt> audienceValidator = jwt -> jwt.getAudience() != null
+                    && jwt.getAudience().contains(audience)
+                    ? OAuth2TokenValidatorResult.success()
+                    : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Invalid JWT audience", null));
+            OAuth2TokenValidator<Jwt> subjectValidator = jwt -> jwt.getSubject() != null && !jwt.getSubject().isBlank()
+                    ? OAuth2TokenValidatorResult.success()
+                    : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "JWT subject is required", null));
+            decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                    JwtValidators.createDefaultWithIssuer(issuer), audienceValidator, subjectValidator));
+            return decoder;
+        } catch (IllegalArgumentException | java.security.GeneralSecurityException exception) {
+            throw new IllegalStateException("Invalid Base64-encoded RSA JWT public key configuration", exception);
+        }
+    }
+
+    @Bean
     Clock clock() {
         return Clock.systemUTC();
     }
@@ -84,7 +117,37 @@ public class AuthSecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/auth/swagger-ui.html",
+                                "/auth/swagger-ui/**",
+                                "/auth/v3/api-docs",
+                                "/auth/v3/api-docs/**",
+                                "/auth/openapi/**").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/auth/password").authenticated()
+                        .requestMatchers("/auth/users", "/auth/users/**", "/auth/roles", "/auth/roles/**")
+                        .hasRole("user-admin")
                         .anyRequest().denyAll())
+                .oauth2ResourceServer(resourceServer -> resourceServer
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
                 .build();
+    }
+
+    private JwtAuthenticationConverter jwtAuthenticationConverter() {
+        JwtGrantedAuthoritiesConverter scopeAuthoritiesConverter = new JwtGrantedAuthoritiesConverter();
+        JwtAuthenticationConverter authenticationConverter = new JwtAuthenticationConverter();
+        authenticationConverter.setJwtGrantedAuthoritiesConverter(jwt -> {
+            Collection<GrantedAuthority> authorities = new ArrayList<>(scopeAuthoritiesConverter.convert(jwt));
+            Object rolesClaim = jwt.getClaims().get("roles");
+            if (rolesClaim instanceof Collection<?> roles) {
+                roles.stream()
+                        .filter(String.class::isInstance)
+                        .map(String.class::cast)
+                        .map(role -> role.startsWith("ROLE_") ? role : "ROLE_" + role)
+                        .map(SimpleGrantedAuthority::new)
+                        .forEach(authorities::add);
+            }
+            return authorities;
+        });
+        return authenticationConverter;
     }
 }

@@ -9,6 +9,8 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
@@ -21,6 +23,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
@@ -94,7 +97,19 @@ public class SecurityConfiguration {
                                 "/ansible-wizard/v3/api-docs",
                                 "/ansible-wizard/v3/api-docs/**",
                                 "/ansible-wizard/v3/api-docs.yaml").permitAll()
-                        .anyRequest().authenticated())
+                        .anyRequest().access((authenticationSupplier, context) -> {
+                            Authentication authentication = authenticationSupplier.get();
+                            if (authentication instanceof JwtAuthenticationToken jwtAuthentication) {
+                                boolean passwordChangeRequired = Boolean.TRUE.equals(
+                                        jwtAuthentication.getToken().getClaim("password_change_required"));
+                                boolean hasApplicationRole = jwtAuthentication.getAuthorities().stream()
+                                        .map(GrantedAuthority::getAuthority)
+                                        .anyMatch(role -> role.equals("ROLE_user") || role.equals("ROLE_user-admin"));
+                                return new AuthorizationDecision(authentication.isAuthenticated()
+                                        && !passwordChangeRequired && hasApplicationRole);
+                            }
+                            return new AuthorizationDecision(false);
+                        }))
                 .oauth2ResourceServer(resourceServer -> resourceServer
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
                 .build();

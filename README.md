@@ -1,6 +1,6 @@
 # Ansible Wizard
 
-`.env.example` documents the configurable settings. `.env.local.dev` is a git-ignored, local-development configuration with a generated RSA key pair and a bootstrap account (`devadmin` / `local-dev-only-change-me`). These sample credentials and keys are for local development only; never use or commit them in a shared or production environment.
+`.env.example` documents the configurable settings. `.env.local.dev` is a git-ignored, local-development configuration with a generated RSA key pair and an initial auth bootstrap password. These sample credentials and keys are for local development only; never use or commit them in a shared or production environment.
 
 Docker Compose does not load `.env.local.dev` automatically. Pass it explicitly when starting the stack:
 
@@ -20,17 +20,26 @@ With the default Docker Compose configuration, the proxy is available on port `8
 | --- | --- | --- |
 | GUI | [http://localhost:8080/ansible-wizard/](http://localhost:8080/ansible-wizard/) | GUI namespace; `/` redirects here. |
 | REST backend | [http://localhost:8080/ansible-wizard/api/](http://localhost:8080/ansible-wizard/api/) | Backend endpoints are under `/api/v1/`, such as `/ansible-wizard/api/v1/ansible-user`. |
-| Swagger UI | [http://localhost:8080/ansible-wizard/swagger-ui.html](http://localhost:8080/ansible-wizard/swagger-ui.html) | Public API documentation. |
+| Backend Swagger UI | [http://localhost:8080/ansible-wizard/swagger-ui.html](http://localhost:8080/ansible-wizard/swagger-ui.html) | Public REST backend API documentation. |
 | Authentication | [http://localhost:8080/ansible-wizard/auth/](http://localhost:8080/ansible-wizard/auth/) | Auth requests are forwarded without the `/ansible-wizard` prefix. |
+| Auth Swagger UI | [http://localhost:8080/ansible-wizard/auth/swagger-ui.html](http://localhost:8080/ansible-wizard/auth/swagger-ui.html) | Browser-based testing for login, password, user, and role endpoints. |
 | PostgreSQL | `localhost:5432` | Database connection, bound to localhost. |
 
 The GUI currently has no pages, but its servlet context is configured at `/ansible-wizard`. The backend and authentication addresses are proxy route prefixes; the API keeps its `/api/v1/` path, while the auth proxy strips only `/ansible-wizard` before forwarding. Set `PROXY_PORT` or `POSTGRES_PORT` to change the corresponding host port.
+
+The auth Swagger UI uses the OpenAPI 3.1.0 contract at `aw-auth/src/main/resources/static/auth/openapi/aw-auth.yaml`. Log in through `POST /auth/login`, then use **Authorize** with the returned `accessToken` to test protected endpoints. The bootstrap account's first token is restricted to password change; change the password and log in again before trying user-management operations.
 
 ## Authentication
 
 The auth module accepts `POST http://localhost:8080/ansible-wizard/auth/login` with JSON `{"username":"...","password":"..."}` and returns a short-lived RS256 bearer token. Use it on backend requests with `Authorization: Bearer <accessToken>`. In Swagger UI, select **Authorize** and paste the returned `accessToken` to call protected backend operations. The auth service signs tokens with `AUTH_JWT_PRIVATE_KEY_BASE64`; the backend receives only `AUTH_JWT_PUBLIC_KEY_BASE64` and validates the signature, issuer, audience, expiration, and subject. Set `AUTH_JWT_ISSUER` and `AUTH_JWT_AUDIENCE` consistently for both services; tokens live for 900 seconds by default (`AUTH_JWT_LIFETIME_SECONDS`).
 
-The initial configuration supports one bootstrap account with the `USER` role. OAuth, user management, refresh/revocation, and token issuance through the GUI are not included yet. Use HTTPS in deployments; access tokens remain usable until they expire.
+On first startup, the auth service creates `aw-admin` with the `user-admin` role and `mustChangePassword=true`. The default initial password is `aw-admin-replace-password`; set `AUTH_BOOTSTRAP_PASSWORD` before first startup to use a different value. The account is created only if it does not already exist, so changing this setting later does not reset its password. The default must be changed immediately after the first login.
+
+Only accounts with the `user-admin` role can call the account-management routes. The supported roles are fixed (`user` and `user-admin`) and can be listed with `GET /ansible-wizard/auth/roles`. User routes are `GET /ansible-wizard/auth/users`, `POST /ansible-wizard/auth/users`, `PUT /ansible-wizard/auth/users/{username}`, and `POST /ansible-wizard/auth/users/{username}/disable`. Create requests accept `username`, `password`, and optional `roles` (defaults to `user`); update requests can include `roles`, `enabled`, and/or a reset `password`. New and reset passwords require a change at the next login. Self-registration is not provided.
+
+Users change their own password through `PUT /ansible-wizard/auth/password` with a bearer token and `currentPassword`/`newPassword` JSON fields. A login response includes `passwordChangeRequired`; while it is true, the issued token has no roles and can only access the password-change endpoint, including at the REST backend.
+
+Use HTTPS in deployments. Access tokens last 900 seconds by default; role changes, account disablement, and password resets do not invalidate tokens that have already been issued, so those tokens may remain usable until expiration.
 
 ## Modules
 

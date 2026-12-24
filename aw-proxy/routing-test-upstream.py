@@ -5,6 +5,11 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 class EchoHandler(BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path == "/auth/swagger-ui.html":
+            self.send_response(302)
+            self.send_header("Location", "/auth/swagger-ui/index.html")
+            self.end_headers()
+            return
         self.respond()
 
     def do_POST(self):

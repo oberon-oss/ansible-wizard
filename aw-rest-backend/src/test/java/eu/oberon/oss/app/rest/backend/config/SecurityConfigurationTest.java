@@ -105,6 +105,20 @@ class SecurityConfigurationTest {
     }
 
     @Test
+    void rejectsTokensRequiringPasswordChangeFromBackendEndpoints() throws Exception {
+        mockMvc.perform(get("/secured").header("Authorization", "Bearer " + token(KEY_PAIR, ISSUER, AUDIENCE,
+                        "test-user", Instant.now().plusSeconds(120), true)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void rejectsTokensWithoutAnApplicationRole() throws Exception {
+        mockMvc.perform(get("/secured").header("Authorization", "Bearer " + token(KEY_PAIR, ISSUER, AUDIENCE,
+                        "test-user", Instant.now().plusSeconds(120), List.of(), false)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void rejectsTokensWithWrongIssuerOrAudience() throws Exception {
         mockMvc.perform(get("/secured").header("Authorization", "Bearer " + token(KEY_PAIR, "wrong-issuer",
                         AUDIENCE, "test-user", Instant.now().plusSeconds(120))))
@@ -153,6 +167,16 @@ class SecurityConfigurationTest {
     }
 
     private static String token(KeyPair keyPair, String issuer, String audience, String subject, Instant expiresAt) {
+        return token(keyPair, issuer, audience, subject, expiresAt, List.of("ROLE_user"), false);
+    }
+
+    private static String token(KeyPair keyPair, String issuer, String audience, String subject, Instant expiresAt,
+                                boolean passwordChangeRequired) {
+        return token(keyPair, issuer, audience, subject, expiresAt, List.of("ROLE_user"), passwordChangeRequired);
+    }
+
+    private static String token(KeyPair keyPair, String issuer, String audience, String subject, Instant expiresAt,
+                                List<String> roles, boolean passwordChangeRequired) {
         var rsaKey = new RSAKey.Builder((RSAPublicKey) keyPair.getPublic())
                 .privateKey((RSAPrivateKey) keyPair.getPrivate())
                 .build();
@@ -165,7 +189,8 @@ class SecurityConfigurationTest {
                 .subject(subject)
                 .issuedAt(expiresAt.isBefore(now) ? expiresAt.minusSeconds(120) : now.minusSeconds(1))
                 .expiresAt(expiresAt)
-                .claim("roles", List.of("ROLE_USER"))
+                .claim("roles", roles)
+                .claim("password_change_required", passwordChangeRequired)
                 .build();
         return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(SignatureAlgorithm.RS256).build(), claims))
                 .getTokenValue();

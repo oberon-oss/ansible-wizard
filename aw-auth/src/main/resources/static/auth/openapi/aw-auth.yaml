@@ -1,0 +1,295 @@
+openapi: 3.1.0
+info:
+    title: Ansible Wizard Authentication API
+    description: Login, password changes, and user and role management for Ansible Wizard.
+    version: 1.0.0
+servers:
+    -   url: /ansible-wizard
+        description: Ansible Wizard reverse-proxy base path
+security:
+    -   bearerAuth: []
+tags:
+    -   name: Authentication
+    -   name: Password
+    -   name: UserManagement
+paths:
+    /auth/login:
+        post:
+            tags:
+                - Authentication
+            operationId: login
+            description: Authenticate a database-backed account and issue a short-lived JWT.
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/LoginRequest'
+            responses:
+                200:
+                    description: Authentication succeeded.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/TokenResponse'
+                400:
+                    description: Request is invalid.
+                401:
+                    description: Username or password is invalid.
+    /auth/password:
+        put:
+            tags:
+                - Password
+            operationId: changePassword
+            description: Change the authenticated user's password. Also completes a forced first-login password change.
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ChangePasswordRequest'
+            responses:
+                200:
+                    description: Password changed.
+                400:
+                    description: Password does not meet the requirements or is unchanged.
+                401:
+                    description: Missing or invalid authentication token, or current password is invalid.
+    /auth/users:
+        get:
+            tags:
+                - UserManagement
+            operationId: listUsers
+            description: List user accounts. Requires the user-admin role.
+            responses:
+                200:
+                    description: User accounts.
+                    content:
+                        application/json:
+                            schema:
+                                type: array
+                                items:
+                                    $ref: '#/components/schemas/UserResponse'
+                401:
+                    description: Missing or invalid authentication token.
+                403:
+                    description: The caller does not have the user-admin role.
+        post:
+            tags:
+                - UserManagement
+            operationId: createUser
+            description: Create an account. New users must change their password at first login.
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateUserRequest'
+            responses:
+                201:
+                    description: User created.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UserResponse'
+                400:
+                    description: Request is invalid.
+                401:
+                    description: Missing or invalid authentication token.
+                403:
+                    description: The caller does not have the user-admin role.
+                409:
+                    description: Username already exists.
+    /auth/users/{username}:
+        put:
+            tags:
+                - UserManagement
+            operationId: updateUser
+            description: Update roles, enabled status, and/or reset a user's password.
+            parameters:
+                -   $ref: '#/components/parameters/Username'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateUserRequest'
+            responses:
+                200:
+                    description: User updated.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UserResponse'
+                400:
+                    description: Request is invalid.
+                401:
+                    description: Missing or invalid authentication token.
+                403:
+                    description: The caller does not have the user-admin role.
+                404:
+                    description: User does not exist.
+                409:
+                    description: Update would leave no enabled user-admin account.
+    /auth/users/{username}/disable:
+        post:
+            tags:
+                - UserManagement
+            operationId: disableUser
+            description: Disable an account. Requires the user-admin role.
+            parameters:
+                -   $ref: '#/components/parameters/Username'
+            responses:
+                204:
+                    description: User disabled.
+                401:
+                    description: Missing or invalid authentication token.
+                403:
+                    description: The caller does not have the user-admin role.
+                404:
+                    description: User does not exist.
+                409:
+                    description: Disabling this account would leave no enabled user-admin account.
+    /auth/roles:
+        get:
+            tags:
+                - UserManagement
+            operationId: listRoles
+            description: List supported roles. Requires the user-admin role.
+            responses:
+                200:
+                    description: Supported role names.
+                    content:
+                        application/json:
+                            schema:
+                                type: array
+                                items:
+                                    type: string
+                401:
+                    description: Missing or invalid authentication token.
+                403:
+                    description: The caller does not have the user-admin role.
+components:
+    securitySchemes:
+        bearerAuth:
+            type: http
+            scheme: bearer
+            bearerFormat: JWT
+    parameters:
+        Username:
+            name: username
+            in: path
+            required: true
+            description: Account username.
+            schema:
+                type: string
+                minLength: 3
+                maxLength: 64
+    schemas:
+        LoginRequest:
+            type: object
+            required:
+                - username
+                - password
+            properties:
+                username:
+                    type: string
+                password:
+                    type: string
+                    format: password
+        TokenResponse:
+            type: object
+            required:
+                - accessToken
+                - tokenType
+                - expiresIn
+                - passwordChangeRequired
+            properties:
+                accessToken:
+                    type: string
+                tokenType:
+                    type: string
+                    const: Bearer
+                expiresIn:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                passwordChangeRequired:
+                    type: boolean
+        ChangePasswordRequest:
+            type: object
+            required:
+                - currentPassword
+                - newPassword
+            properties:
+                currentPassword:
+                    type: string
+                    format: password
+                newPassword:
+                    type: string
+                    format: password
+                    minLength: 12
+                    description: Must be at least 12 characters and no more than 72 UTF-8 bytes.
+        CreateUserRequest:
+            type: object
+            required:
+                - username
+                - password
+            properties:
+                username:
+                    type: string
+                    pattern: '^[A-Za-z0-9._-]{3,64}$'
+                password:
+                    type: string
+                    format: password
+                    minLength: 12
+                    description: Must be at least 12 characters and no more than 72 UTF-8 bytes.
+                roles:
+                    type: array
+                    minItems: 1
+                    uniqueItems: true
+                    items:
+                        type: string
+                        enum:
+                            - user
+                            - user-admin
+                    description: Defaults to user when omitted.
+        UpdateUserRequest:
+            type: object
+            minProperties: 1
+            properties:
+                roles:
+                    type: array
+                    minItems: 1
+                    uniqueItems: true
+                    items:
+                        type: string
+                        enum:
+                            - user
+                            - user-admin
+                enabled:
+                    type: boolean
+                password:
+                    type: string
+                    format: password
+                    minLength: 12
+                    description: Reset password; the user must change it at next login. Maximum 72 UTF-8 bytes.
+        UserResponse:
+            type: object
+            required:
+                - username
+                - enabled
+                - mustChangePassword
+                - roles
+            properties:
+                username:
+                    type: string
+                enabled:
+                    type: boolean
+                mustChangePassword:
+                    type: boolean
+                roles:
+                    type: array
+                    items:
+                        type: string

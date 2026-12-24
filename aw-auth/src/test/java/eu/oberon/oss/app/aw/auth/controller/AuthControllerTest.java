@@ -69,7 +69,7 @@ class AuthControllerTest {
     @Test
     void authenticatesAndReturnsSignedTokenWithExpectedClaims() throws Exception {
         Authentication authenticated = new UsernamePasswordAuthenticationToken("bootstrap", "password",
-                List.of(new SimpleGrantedAuthority("ROLE_USER")));
+                List.of(new SimpleGrantedAuthority("ROLE_user")));
         when(authenticationManager.authenticate(any(Authentication.class))).thenReturn(authenticated);
 
         var result = mockMvc.perform(post("/auth/login")
@@ -84,7 +84,7 @@ class AuthControllerTest {
         assertEquals("ansible-wizard-auth", decoded.getClaimAsString("iss"));
         assertEquals(List.of("ansible-wizard-api"), decoded.getAudience());
         assertEquals(NOW.truncatedTo(java.time.temporal.ChronoUnit.SECONDS).plusSeconds(900), decoded.getExpiresAt());
-        assertEquals(List.of("ROLE_USER"), decoded.getClaimAsStringList("roles"));
+        assertEquals(List.of("ROLE_user"), decoded.getClaimAsStringList("roles"));
         assertEquals("Bearer", JsonPath.read(result.getResponse().getContentAsString(), "$.tokenType"));
         assertEquals(900, (int) JsonPath.read(result.getResponse().getContentAsString(), "$.expiresIn"));
     }

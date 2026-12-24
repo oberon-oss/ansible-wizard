@@ -56,10 +56,14 @@ public class AuthenticationService {
                 new UsernamePasswordAuthenticationToken(username, password));
         Instant issuedAt = clock.instant().truncatedTo(ChronoUnit.SECONDS);
         Instant expiresAt = issuedAt.plus(tokenLifetime);
-        List<String> roles = authentication.getAuthorities().stream()
+
+        boolean passwordChangeRequired = authentication.getPrincipal() instanceof AuthUserDetails userDetails && userDetails.mustChangePassword();
+
+        List<String> roles = passwordChangeRequired ? List.of() : authentication.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .distinct()
                 .toList();
+
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(issuer)
                 .audience(List.of(audience))
@@ -67,12 +71,13 @@ public class AuthenticationService {
                 .issuedAt(issuedAt)
                 .expiresAt(expiresAt)
                 .claim("roles", roles)
+                .claim("password_change_required", passwordChangeRequired)
                 .build();
-        String encodedToken = jwtEncoder.encode(JwtEncoderParameters.from(
-                JwsHeader.with(SignatureAlgorithm.RS256).build(), claims)).getTokenValue();
-        return new TokenResponse(encodedToken, "Bearer", tokenLifetime.toSeconds());
+
+        String encodedToken = jwtEncoder.encode(JwtEncoderParameters.from(JwsHeader.with(SignatureAlgorithm.RS256).build(), claims)).getTokenValue();
+        return new TokenResponse(encodedToken, "Bearer", tokenLifetime.toSeconds(), passwordChangeRequired);
     }
 
-    public record TokenResponse(String accessToken, String tokenType, long expiresIn) {
+    public record TokenResponse(String accessToken, String tokenType, long expiresIn, boolean passwordChangeRequired) {
     }
 }
