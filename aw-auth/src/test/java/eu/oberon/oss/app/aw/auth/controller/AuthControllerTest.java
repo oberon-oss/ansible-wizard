@@ -4,11 +4,12 @@ import com.jayway.jsonpath.JsonPath;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
-import com.nimbusds.jose.proc.SecurityContext;
 import eu.oberon.oss.app.aw.auth.service.AuthenticationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -20,8 +21,6 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -58,7 +57,7 @@ class AuthControllerTest {
                 .privateKey((RSAPrivateKey) KEY_PAIR.getPrivate())
                 .build();
         var jwtEncoder = new NimbusJwtEncoder(
-                new ImmutableJWKSet<SecurityContext>(new JWKSet(rsaKey)));
+                new ImmutableJWKSet<>(new JWKSet(rsaKey)));
         var authenticationService = new AuthenticationService(authenticationManager, jwtEncoder,
                 Clock.fixed(NOW, ZoneOffset.UTC), "ansible-wizard-auth", "ansible-wizard-api", 900);
         mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(authenticationService))

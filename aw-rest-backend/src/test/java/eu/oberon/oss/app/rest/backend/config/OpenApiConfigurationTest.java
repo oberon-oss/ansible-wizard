@@ -21,8 +21,7 @@ import java.security.KeyPairGenerator;
 import java.util.Base64;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.datasource.url=jdbc:h2:mem:openapi;DB_CLOSE_DELAY=-1",
@@ -63,7 +62,7 @@ class OpenApiConfigurationTest {
         assertEquals(2, operationCount(paths.path(COLLECTION_PATH)));
         assertEquals(3, operationCount(paths.path(ITEM_PATH)));
         JsonNode servers = openApi.path("servers");
-        assertTrue(servers.size() > 0);
+        assertFalse(servers.isEmpty());
         assertTrue(servers.get(0).path("url").asText().endsWith(PUBLIC_PREFIX));
         paths.elements().forEachRemaining(pathItem -> pathItem.elements()
                 .forEachRemaining(operation -> assertEffectivelySecured(openApi, operation)));

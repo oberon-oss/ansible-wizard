@@ -24,6 +24,14 @@ def compose(*arguments, check=True):
     )
 
 
+def validate_template():
+    template = (PROXY_DIR / "default.conf").read_text()
+    for upstream in ("GUI", "BACKEND", "AUTH"):
+        variable = f"{upstream}_UPSTREAM"
+        assert "${" + variable + "}" not in template, f"Use unbraced ${variable} in default.conf"
+        assert "$" + variable in template, f"Missing ${variable} in default.conf"
+
+
 def request(path, method="GET", body=None):
     request = urllib.request.Request(
         BASE_URL + path,
@@ -114,6 +122,7 @@ def run_tests():
 
 if __name__ == "__main__":
     try:
+        validate_template()
         compose("up", "--build", "--detach")
         run_tests()
         print("Proxy routing integration tests passed")
