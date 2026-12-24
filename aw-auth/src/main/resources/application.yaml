@@ -8,3 +8,13 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+
+auth:
+  username: ${AUTH_USERNAME:}
+  password-hash: ${AUTH_PASSWORD_HASH:}
+  jwt:
+    private-key-base64: ${AUTH_JWT_PRIVATE_KEY_BASE64:}
+    public-key-base64: ${AUTH_JWT_PUBLIC_KEY_BASE64:}
+    issuer: ${AUTH_JWT_ISSUER:ansible-wizard-auth}
+    audience: ${AUTH_JWT_AUDIENCE:ansible-wizard-api}
+    lifetime-seconds: ${AUTH_JWT_LIFETIME_SECONDS:900}

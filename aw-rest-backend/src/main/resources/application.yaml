@@ -14,10 +14,16 @@ spring:
         password: ${SPRING_DATASOURCE_PASSWORD:${USR_BACKEND_PASSWORD:backend}}
     mvc:
         servlet:
-            path: /anible-wizard
+            path: /ansible-wizard
 server:
     port: ${SERVER_PORT:8080}
 
 springdoc:
     swagger-ui:
         path: /swagger-ui.html
+
+auth:
+    jwt:
+        public-key-base64: ${AUTH_JWT_PUBLIC_KEY_BASE64:}
+        issuer: ${AUTH_JWT_ISSUER:ansible-wizard-auth}
+        audience: ${AUTH_JWT_AUDIENCE:ansible-wizard-api}

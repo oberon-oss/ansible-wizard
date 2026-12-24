@@ -81,6 +81,9 @@ services:
             DB_TARGET_DATABASE: db_backend
             DB_TARGET_USERNAME: usr_backend
             USR_BACKEND_PASSWORD: ${USR_BACKEND_PASSWORD:-backend}
+            AUTH_JWT_PUBLIC_KEY_BASE64: ${AUTH_JWT_PUBLIC_KEY_BASE64:?Set AUTH_JWT_PUBLIC_KEY_BASE64}
+            AUTH_JWT_ISSUER: ${AUTH_JWT_ISSUER:-ansible-wizard-auth}
+            AUTH_JWT_AUDIENCE: ${AUTH_JWT_AUDIENCE:-ansible-wizard-api}
         depends_on:
             postgres:
                 condition: service_healthy
@@ -107,6 +110,13 @@ services:
             DB_TARGET_DATABASE: db_auth
             DB_TARGET_USERNAME: usr_auth
             USR_AUTH_PASSWORD: ${USR_AUTH_PASSWORD:-auth}
+            AUTH_USERNAME: ${AUTH_USERNAME:?Set AUTH_USERNAME}
+            AUTH_PASSWORD_HASH: ${AUTH_PASSWORD_HASH:?Set AUTH_PASSWORD_HASH to a BCrypt hash}
+            AUTH_JWT_PRIVATE_KEY_BASE64: ${AUTH_JWT_PRIVATE_KEY_BASE64:?Set AUTH_JWT_PRIVATE_KEY_BASE64}
+            AUTH_JWT_PUBLIC_KEY_BASE64: ${AUTH_JWT_PUBLIC_KEY_BASE64:?Set AUTH_JWT_PUBLIC_KEY_BASE64}
+            AUTH_JWT_ISSUER: ${AUTH_JWT_ISSUER:-ansible-wizard-auth}
+            AUTH_JWT_AUDIENCE: ${AUTH_JWT_AUDIENCE:-ansible-wizard-api}
+            AUTH_JWT_LIFETIME_SECONDS: ${AUTH_JWT_LIFETIME_SECONDS:-900}
         depends_on:
             postgres:
                 condition: service_healthy

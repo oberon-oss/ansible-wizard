@@ -1,0 +1,37 @@
+services:
+    gui:
+        image: python:3-alpine
+        command: [ "python3", "/routing-test-upstream.py" ]
+        environment:
+            UPSTREAM_NAME: gui
+        volumes:
+            - ./routing-test-upstream.py:/routing-test-upstream.py:ro
+
+    backend:
+        image: python:3-alpine
+        command: [ "python3", "/routing-test-upstream.py" ]
+        environment:
+            UPSTREAM_NAME: backend
+        volumes:
+            - ./routing-test-upstream.py:/routing-test-upstream.py:ro
+
+    auth:
+        image: python:3-alpine
+        command: [ "python3", "/routing-test-upstream.py" ]
+        environment:
+            UPSTREAM_NAME: auth
+        volumes:
+            - ./routing-test-upstream.py:/routing-test-upstream.py:ro
+
+    proxy:
+        build: .
+        environment:
+            GUI_UPSTREAM: gui:8080
+            BACKEND_UPSTREAM: backend:8080
+            AUTH_UPSTREAM: auth:8080
+        ports:
+            - "127.0.0.1:${PROXY_ROUTING_TEST_PORT:-18081}:8080"
+        depends_on:
+            - gui
+            - backend
+            - auth

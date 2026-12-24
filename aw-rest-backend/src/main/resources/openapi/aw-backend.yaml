@@ -3,6 +3,8 @@ info:
     title: Ansible Wizard REST API
     description: REST API for Ansible Wizard.
     version: 1.0.0
+security:
+    -   bearerAuth: []
 tags:
     -   name: ansible-user
         description: Manage Ansible users
@@ -25,6 +27,8 @@ paths:
                                 $ref: '#/components/schemas/AnsibleUserPage'
                 400:
                     description: Invalid pagination parameters
+                401:
+                    description: Unauthorized
                 500:
                     description: Internal server error
         post:
@@ -151,6 +155,11 @@ paths:
                     description: Service unavailable
 ###---###---###---###---###---###---###---###---###---###---###---###---###---###---###---###
 components:
+    securitySchemes:
+        bearerAuth:
+            type: http
+            scheme: bearer
+            bearerFormat: JWT
     parameters:
         Id:
             name: id
