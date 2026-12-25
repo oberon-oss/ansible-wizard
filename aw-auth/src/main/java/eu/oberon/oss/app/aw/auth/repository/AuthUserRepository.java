@@ -31,7 +31,7 @@ public class AuthUserRepository {
         List<AuthUser> users = jdbcTemplate.query(
                 "SELECT id, username, password_hash, enabled, must_change_password " +
                         "FROM auth_users WHERE username = ?",
-                (resultSet, rowNumber) -> new AuthUser(resultSet.getLong("id"), resultSet.getString("username"),
+                (resultSet, _) -> new AuthUser(resultSet.getLong("id"), resultSet.getString("username"),
                         resultSet.getString("password_hash"), resultSet.getBoolean("enabled"),
                         resultSet.getBoolean("must_change_password"), List.of()), username);
         return users.stream().findFirst().map(this::withRoles);
@@ -41,7 +41,7 @@ public class AuthUserRepository {
         List<AuthUser> users = jdbcTemplate.query(
                 "SELECT id, username, password_hash, enabled, must_change_password " +
                         "FROM auth_users ORDER BY username",
-                (resultSet, rowNumber) -> new AuthUser(resultSet.getLong("id"), resultSet.getString("username"),
+                (resultSet, _) -> new AuthUser(resultSet.getLong("id"), resultSet.getString("username"),
                         resultSet.getString("password_hash"), resultSet.getBoolean("enabled"),
                         resultSet.getBoolean("must_change_password"), List.of()));
         return users.stream().map(this::withRoles).toList();
@@ -94,7 +94,7 @@ public class AuthUserRepository {
 
     public List<String> findRoleNames() {
         return jdbcTemplate.query("SELECT name FROM auth_roles ORDER BY name",
-                (resultSet, rowNumber) -> resultSet.getString("name"));
+                (resultSet, _) -> resultSet.getString("name"));
     }
 
     private AuthUser withRoles(AuthUser user) {
@@ -102,7 +102,7 @@ public class AuthUserRepository {
                 "SELECT r.name FROM auth_roles r " +
                         "JOIN auth_user_roles ur ON ur.role_id = r.id " +
                         "WHERE ur.user_id = ? ORDER BY r.name",
-                (resultSet, rowNumber) -> resultSet.getString("name"), user.id());
+                (resultSet, _) -> resultSet.getString("name"), user.id());
         return new AuthUser(user.id(), user.username(), user.passwordHash(), user.enabled(),
                 user.mustChangePassword(), roles);
     }

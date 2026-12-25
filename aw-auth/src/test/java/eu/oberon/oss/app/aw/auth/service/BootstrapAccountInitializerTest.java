@@ -26,6 +26,7 @@ class BootstrapAccountInitializerTest {
         BootstrapAccountInitializer initializer = new BootstrapAccountInitializer(
                 repository, passwordEncoder, BOOTSTRAP_PASSWORD);
 
+        //noinspection DataFlowIssue
         initializer.run(null);
 
         org.mockito.ArgumentCaptor<String> passwordHash = org.mockito.ArgumentCaptor.forClass(String.class);
@@ -43,6 +44,7 @@ class BootstrapAccountInitializerTest {
         BootstrapAccountInitializer initializer = new BootstrapAccountInitializer(
                 repository, new BCryptPasswordEncoder(), BOOTSTRAP_PASSWORD);
 
+        //noinspection DataFlowIssue
         initializer.run(null);
 
         verify(repository, never()).createUser(eq("aw-admin"), anyString(), eq(true), eq(true),

@@ -217,6 +217,7 @@ class BackendSchemaChangelogIntegrationTest {
                         "'backend-set-ansible-connections-audit-address-type')"));
     }
 
+    @SuppressWarnings("SameParameterValue")
     private static void assertNoChangelogForDatabase(Connection connection, String database) throws SQLException {
         assertEquals(0, queryInt(connection,
                 "SELECT COUNT(*) FROM public.databasechangelog WHERE author = 'TigerLilly64' " +

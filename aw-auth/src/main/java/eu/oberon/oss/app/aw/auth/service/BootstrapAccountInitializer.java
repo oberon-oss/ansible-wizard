@@ -1,6 +1,7 @@
 package eu.oberon.oss.app.aw.auth.service;
 
 import eu.oberon.oss.app.aw.auth.repository.AuthUserRepository;
+import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -30,7 +31,7 @@ public class BootstrapAccountInitializer implements ApplicationRunner {
 
     @Override
     @Transactional
-    public void run(ApplicationArguments args) {
+    public void run(@NonNull ApplicationArguments args) {
         if (bootstrapPassword.isBlank()) {
             throw new IllegalStateException("The bootstrap password must not be blank");
         }

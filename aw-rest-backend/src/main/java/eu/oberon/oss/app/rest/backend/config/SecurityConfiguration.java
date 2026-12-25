@@ -97,14 +97,14 @@ public class SecurityConfiguration {
                                 "/ansible-wizard/v3/api-docs",
                                 "/ansible-wizard/v3/api-docs/**",
                                 "/ansible-wizard/v3/api-docs.yaml").permitAll()
-                        .anyRequest().access((authenticationSupplier, context) -> {
+                        .anyRequest().access((authenticationSupplier, _) -> {
                             Authentication authentication = authenticationSupplier.get();
                             if (authentication instanceof JwtAuthenticationToken jwtAuthentication) {
                                 boolean passwordChangeRequired = Boolean.TRUE.equals(
                                         jwtAuthentication.getToken().getClaim("password_change_required"));
                                 boolean hasApplicationRole = jwtAuthentication.getAuthorities().stream()
                                         .map(GrantedAuthority::getAuthority)
-                                        .anyMatch(role -> role.equals("ROLE_user") || role.equals("ROLE_user-admin"));
+                                        .anyMatch(role -> Objects.requireNonNull(role).equals("ROLE_user") || role.equals("ROLE_user-admin"));
                                 return new AuthorizationDecision(authentication.isAuthenticated()
                                         && !passwordChangeRequired && hasApplicationRole);
                             }

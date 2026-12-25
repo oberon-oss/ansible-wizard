@@ -170,6 +170,7 @@ class SecurityConfigurationTest {
         return token(keyPair, issuer, audience, subject, expiresAt, List.of("ROLE_user"), false);
     }
 
+    @SuppressWarnings("SameParameterValue")
     private static String token(KeyPair keyPair, String issuer, String audience, String subject, Instant expiresAt,
                                 boolean passwordChangeRequired) {
         return token(keyPair, issuer, audience, subject, expiresAt, List.of("ROLE_user"), passwordChangeRequired);
