@@ -1,10 +1,13 @@
 package eu.oberon.oss.app.aw.auth.service;
 
 import eu.oberon.oss.app.aw.auth.model.AuthUser;
+import eu.oberon.oss.app.aw.auth.config.Argon2EncryptionParameters;
+import eu.oberon.oss.app.aw.auth.config.ConfiguredArgon2PasswordEncoder;
 import eu.oberon.oss.app.aw.auth.repository.AuthUserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.mock.env.MockEnvironment;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
@@ -18,7 +21,8 @@ import static org.mockito.Mockito.*;
 class UserAccountServiceTest {
 
     private final AuthUserRepository repository = mock(AuthUserRepository.class);
-    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final PasswordEncoder passwordEncoder = new ConfiguredArgon2PasswordEncoder(
+            new Argon2EncryptionParameters(new MockEnvironment()));
     private final UserAccountService userAccountService = new UserAccountService(repository, passwordEncoder);
 
     @BeforeEach

@@ -1,6 +1,8 @@
 package eu.oberon.oss.app.aw.auth.controller;
 
 import eu.oberon.oss.app.aw.auth.config.AuthSecurityConfiguration;
+import eu.oberon.oss.app.aw.auth.config.Argon2EncryptionParameters;
+import eu.oberon.oss.app.aw.auth.config.ConfiguredArgon2PasswordEncoder;
 import eu.oberon.oss.app.aw.auth.model.AuthUser;
 import eu.oberon.oss.app.aw.auth.repository.AuthUserRepository;
 import eu.oberon.oss.app.aw.auth.service.AuthenticationService;
@@ -12,7 +14,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
@@ -42,7 +44,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AuthSecurityIntegrationTest {
 
     private static final String PASSWORD = "correct-password";
-    private static final String PASSWORD_HASH = new BCryptPasswordEncoder().encode(PASSWORD);
+    private static final String PASSWORD_HASH = new ConfiguredArgon2PasswordEncoder(
+            new Argon2EncryptionParameters(new MockEnvironment())).encode(PASSWORD);
     private static final KeyPair KEY_PAIR = generateKeyPair();
 
     @Autowired
@@ -89,6 +92,14 @@ class AuthSecurityIntegrationTest {
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.passwordChangeRequired").value(false))
                 .andExpect(result -> assertNull(result.getRequest().getSession(false)));
+    }
+
+    @Test
+    void rejectsLoginWithJsonCredentialsWithoutHeaders() throws Exception {
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"admin\",\"password\":\"" + PASSWORD + "\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -160,7 +171,7 @@ class AuthSecurityIntegrationTest {
 
     @Configuration
     @EnableWebMvc
-    @Import({AuthSecurityConfiguration.class, AuthController.class, UserManagementController.class,
+    @Import({AuthSecurityConfiguration.class, Argon2EncryptionParameters.class, AuthController.class, UserManagementController.class,
             PasswordController.class, AuthenticationService.class, UserAccountService.class,
             AuthenticationExceptionHandler.class})
     static class TestConfiguration {

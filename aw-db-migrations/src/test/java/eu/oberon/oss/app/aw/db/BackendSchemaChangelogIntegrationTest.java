@@ -250,6 +250,9 @@ class BackendSchemaChangelogIntegrationTest {
                 "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' " +
                         "AND table_name = 'auth_users' AND column_name = 'must_change_password' " +
                         "AND is_nullable = 'NO'"));
+        assertEquals(255, queryInt(connection,
+                "SELECT character_maximum_length FROM information_schema.columns WHERE table_schema = 'public' " +
+                        "AND table_name = 'auth_users' AND column_name = 'password_hash'"));
         assertEquals(2, queryInt(connection,
                 "SELECT COUNT(*) FROM information_schema.table_constraints WHERE table_schema = 'public' " +
                         "AND table_name = 'auth_user_roles' AND constraint_type = 'FOREIGN KEY'"));

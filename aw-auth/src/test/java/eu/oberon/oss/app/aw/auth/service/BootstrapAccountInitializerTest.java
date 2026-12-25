@@ -1,8 +1,11 @@
 package eu.oberon.oss.app.aw.auth.service;
 
 import eu.oberon.oss.app.aw.auth.repository.AuthUserRepository;
+import eu.oberon.oss.app.aw.auth.config.Argon2EncryptionParameters;
+import eu.oberon.oss.app.aw.auth.config.ConfiguredArgon2PasswordEncoder;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.mock.env.MockEnvironment;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 
@@ -21,7 +24,7 @@ class BootstrapAccountInitializerTest {
     @Test
     void createsDefaultAdminWithEncodedPasswordAndForcedChange() {
         AuthUserRepository repository = mock(AuthUserRepository.class);
-        BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+        PasswordEncoder passwordEncoder = passwordEncoder();
         when(repository.existsByUsername("aw-admin")).thenReturn(false);
         BootstrapAccountInitializer initializer = new BootstrapAccountInitializer(
                 repository, passwordEncoder, BOOTSTRAP_PASSWORD);
@@ -42,12 +45,16 @@ class BootstrapAccountInitializerTest {
         AuthUserRepository repository = mock(AuthUserRepository.class);
         when(repository.existsByUsername("aw-admin")).thenReturn(true);
         BootstrapAccountInitializer initializer = new BootstrapAccountInitializer(
-                repository, new BCryptPasswordEncoder(), BOOTSTRAP_PASSWORD);
+                repository, passwordEncoder(), BOOTSTRAP_PASSWORD);
 
         //noinspection DataFlowIssue
         initializer.run(null);
 
         verify(repository, never()).createUser(eq("aw-admin"), anyString(), eq(true), eq(true),
                 eq(List.of("user-admin")));
+    }
+
+    private PasswordEncoder passwordEncoder() {
+        return new ConfiguredArgon2PasswordEncoder(new Argon2EncryptionParameters(new MockEnvironment()));
     }
 }
