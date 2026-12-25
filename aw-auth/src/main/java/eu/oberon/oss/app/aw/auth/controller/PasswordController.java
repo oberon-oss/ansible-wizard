@@ -2,7 +2,6 @@ package eu.oberon.oss.app.aw.auth.controller;
 
 import eu.oberon.oss.app.aw.auth.service.UserAccountService;
 import generated.eu.oberon.oss.app.aw.auth.api.PasswordApi;
-import generated.eu.oberon.oss.app.aw.auth.model.ChangePasswordRequestDto;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RestController;
@@ -19,9 +18,9 @@ public class PasswordController implements PasswordApi {
     }
 
     @Override
-    public ResponseEntity<Void> changePassword(ChangePasswordRequestDto request) {
+    public ResponseEntity<Void> changePassword(String currentPassword, String newPassword) {
         String username = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
-        userAccountService.changePassword(username, request.getCurrentPassword(), request.getNewPassword());
+        userAccountService.changePassword(username, currentPassword, newPassword);
         return ResponseEntity.ok().build();
     }
 }

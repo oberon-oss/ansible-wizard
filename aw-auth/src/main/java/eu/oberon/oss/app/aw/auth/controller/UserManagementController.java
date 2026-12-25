@@ -29,16 +29,17 @@ public class UserManagementController implements UserManagementApi {
     }
 
     @Override
-    public ResponseEntity<UserResponseDto> createUser(CreateUserRequestDto request) {
+    public ResponseEntity<UserResponseDto> createUser(String username, String password, CreateUserRequestDto request) {
         UserAccountService.UserResponse user = userAccountService.createUser(
-                request.getUsername(), request.getPassword(), createRoleNames(request.getRoles()));
+                username, password, request == null ? null : createRoleNames(request.getRoles()));
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(user));
     }
 
     @Override
-    public ResponseEntity<UserResponseDto> updateUser(String username, UpdateUserRequestDto request) {
+    public ResponseEntity<UserResponseDto> updateUser(String username, String password, UpdateUserRequestDto request) {
         UserAccountService.UserResponse user = userAccountService.updateUser(
-                username, updateRoleNames(request.getRoles()), request.getEnabled(), request.getPassword());
+                username, request == null ? null : updateRoleNames(request.getRoles()),
+                request == null ? null : request.getEnabled(), password);
         return ResponseEntity.ok(toDto(user));
     }
 

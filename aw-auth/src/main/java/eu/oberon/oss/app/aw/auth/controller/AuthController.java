@@ -2,7 +2,6 @@ package eu.oberon.oss.app.aw.auth.controller;
 
 import eu.oberon.oss.app.aw.auth.service.AuthenticationService;
 import generated.eu.oberon.oss.app.aw.auth.api.AuthenticationApi;
-import generated.eu.oberon.oss.app.aw.auth.model.LoginRequestDto;
 import generated.eu.oberon.oss.app.aw.auth.model.TokenResponseDto;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
@@ -17,9 +16,9 @@ public class AuthController implements AuthenticationApi {
     }
 
     @Override
-    public ResponseEntity<TokenResponseDto> login(LoginRequestDto request) {
+    public ResponseEntity<TokenResponseDto> login(String username, String password) {
         AuthenticationService.TokenResponse token = authenticationService.authenticate(
-                request.getUsername(), request.getPassword());
+                username, password);
         return ResponseEntity.ok(new TokenResponseDto()
                 .accessToken(token.accessToken())
                 .tokenType(TokenResponseDto.TokenTypeEnum.BEARER)

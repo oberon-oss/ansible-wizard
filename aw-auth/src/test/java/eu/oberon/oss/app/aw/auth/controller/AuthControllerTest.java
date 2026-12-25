@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -73,8 +72,8 @@ class AuthControllerTest {
         when(authenticationManager.authenticate(any(Authentication.class))).thenReturn(authenticated);
 
         var result = mockMvc.perform(post("/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"bootstrap\",\"password\":\"password\"}"))
+                        .header("username", "bootstrap")
+                        .header("password", "password"))
                 .andExpect(status().isOk())
                 .andReturn();
 
@@ -95,16 +94,16 @@ class AuthControllerTest {
                 .when(authenticationManager).authenticate(any(Authentication.class));
 
         mockMvc.perform(post("/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"bootstrap\",\"password\":\"wrong\"}"))
+                        .header("username", "bootstrap")
+                        .header("password", "wrong"))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void returnsUnauthorizedForBlankCredentials() throws Exception {
         mockMvc.perform(post("/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\" \",\"password\":\"\"}"))
+                        .header("username", " ")
+                        .header("password", ""))
                 .andExpect(status().isUnauthorized());
     }
 

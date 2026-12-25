@@ -18,14 +18,11 @@ paths:
             tags:
                 - Authentication
             operationId: login
-            description: Authenticate a database-backed account and issue a short-lived JWT.
+            description: Authenticate an account and issue a short-lived JWT.
             security: []
-            requestBody:
-                required: true
-                content:
-                    application/json:
-                        schema:
-                            $ref: '#/components/schemas/LoginRequest'
+            parameters:
+                -   $ref: '#/components/parameters/LoginUsername'
+                -   $ref: '#/components/parameters/LoginPassword'
             responses:
                 200:
                     description: Authentication succeeded.
@@ -43,12 +40,9 @@ paths:
                 - Password
             operationId: changePassword
             description: Change the authenticated user's password. Also completes a forced first-login password change.
-            requestBody:
-                required: true
-                content:
-                    application/json:
-                        schema:
-                            $ref: '#/components/schemas/ChangePasswordRequest'
+            parameters:
+                -   $ref: '#/components/parameters/CurrentPassword'
+                -   $ref: '#/components/parameters/NewPassword'
             responses:
                 200:
                     description: Password changed.
@@ -80,8 +74,11 @@ paths:
                 - UserManagement
             operationId: createUser
             description: Create an account. New users must change their password at first login.
+            parameters:
+                -   $ref: '#/components/parameters/UsernameHeader'
+                -   $ref: '#/components/parameters/InitialPassword'
             requestBody:
-                required: true
+                required: false
                 content:
                     application/json:
                         schema:
@@ -109,8 +106,9 @@ paths:
             description: Update roles, enabled status, and/or reset a user's password.
             parameters:
                 -   $ref: '#/components/parameters/Username'
+                -   $ref: '#/components/parameters/ResetPassword'
             requestBody:
-                required: true
+                required: false
                 content:
                     application/json:
                         schema:
@@ -186,18 +184,66 @@ components:
                 type: string
                 minLength: 3
                 maxLength: 64
+        UsernameHeader:
+            name: username
+            in: header
+            required: true
+            description: Username for the new account.
+            schema:
+                type: string
+                pattern: '^[A-Za-z0-9._-]{3,64}$'
+        LoginUsername:
+            name: username
+            in: header
+            required: true
+            description: Username of the account to authenticate.
+            schema:
+                type: string
+        LoginPassword:
+            name: password
+            in: header
+            required: true
+            description: Password of the account to authenticate.
+            schema:
+                type: string
+                format: password
+        InitialPassword:
+            name: password
+            in: header
+            required: true
+            description: Initial password; the user must change it at first login.
+            schema:
+                type: string
+                format: password
+                minLength: 12
+                description: Must be at least 12 characters and no more than 72 UTF-8 bytes.
+        ResetPassword:
+            name: password
+            in: header
+            required: false
+            description: Reset password; the user must change it at next login.
+            schema:
+                type: string
+                format: password
+                minLength: 12
+                description: Must be at least 12 characters and no more than 72 UTF-8 bytes.
+        CurrentPassword:
+            name: currentPassword
+            in: header
+            required: true
+            schema:
+                type: string
+                format: password
+        NewPassword:
+            name: newPassword
+            in: header
+            required: true
+            schema:
+                type: string
+                format: password
+                minLength: 12
+                description: Must be at least 12 characters and no more than 72 UTF-8 bytes.
     schemas:
-        LoginRequest:
-            type: object
-            required:
-                - username
-                - password
-            properties:
-                username:
-                    type: string
-                password:
-                    type: string
-                    format: password
         TokenResponse:
             type: object
             required:
@@ -217,34 +263,9 @@ components:
                     minimum: 1
                 passwordChangeRequired:
                     type: boolean
-        ChangePasswordRequest:
-            type: object
-            required:
-                - currentPassword
-                - newPassword
-            properties:
-                currentPassword:
-                    type: string
-                    format: password
-                newPassword:
-                    type: string
-                    format: password
-                    minLength: 12
-                    description: Must be at least 12 characters and no more than 72 UTF-8 bytes.
         CreateUserRequest:
             type: object
-            required:
-                - username
-                - password
             properties:
-                username:
-                    type: string
-                    pattern: '^[A-Za-z0-9._-]{3,64}$'
-                password:
-                    type: string
-                    format: password
-                    minLength: 12
-                    description: Must be at least 12 characters and no more than 72 UTF-8 bytes.
                 roles:
                     type: array
                     minItems: 1
@@ -270,11 +291,6 @@ components:
                             - user-admin
                 enabled:
                     type: boolean
-                password:
-                    type: string
-                    format: password
-                    minLength: 12
-                    description: Reset password; the user must change it at next login. Maximum 72 UTF-8 bytes.
         UserResponse:
             type: object
             required:

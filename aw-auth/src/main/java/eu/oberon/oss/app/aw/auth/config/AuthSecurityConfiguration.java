@@ -38,6 +38,10 @@ import java.util.Base64;
 import java.util.Collection;
 import java.util.List;
 
+
+/**
+ *
+ */
 @Configuration
 @EnableWebSecurity
 public class AuthSecurityConfiguration {
@@ -60,8 +64,7 @@ public class AuthSecurityConfiguration {
     }
 
     @Bean
-    JwtEncoder jwtEncoder(@Value("${auth.jwt.private-key-base64}") String privateKeyBase64,
-                          @Value("${auth.jwt.public-key-base64}") String publicKeyBase64) {
+    JwtEncoder jwtEncoder(@Value("${auth.jwt.private-key-base64}") String privateKeyBase64, @Value("${auth.jwt.public-key-base64}") String publicKeyBase64) {
         KeyPair keyPair = JwtKeyUtils.readKeyPair(privateKeyBase64, publicKeyBase64);
         RSAKey rsaKey = new RSAKey.Builder((java.security.interfaces.RSAPublicKey) keyPair.getPublic())
                 .privateKey((java.security.interfaces.RSAPrivateKey) keyPair.getPrivate())
@@ -78,23 +81,25 @@ public class AuthSecurityConfiguration {
                 throw new IllegalStateException("JWT public key, issuer, and audience must be configured");
             }
             var publicKey = (java.security.interfaces.RSAPublicKey) java.security.KeyFactory.getInstance("RSA")
-                    .generatePublic(new java.security.spec.X509EncodedKeySpec(
-                            Base64.getDecoder().decode(publicKeyBase64)));
+                    .generatePublic(new java.security.spec.X509EncodedKeySpec(Base64.getDecoder().decode(publicKeyBase64)));
+
             if (publicKey.getModulus().bitLength() < 2048) {
                 throw new IllegalStateException("JWT RSA public key must be at least 2048 bits");
             }
+
             NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(publicKey)
                     .signatureAlgorithm(SignatureAlgorithm.RS256)
                     .build();
-            OAuth2TokenValidator<Jwt> audienceValidator = jwt -> jwt.getAudience() != null
-                    && jwt.getAudience().contains(audience)
+
+            OAuth2TokenValidator<Jwt> audienceValidator = jwt -> jwt.getAudience() != null && jwt.getAudience().contains(audience)
                     ? OAuth2TokenValidatorResult.success()
                     : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Invalid JWT audience", null));
+
             OAuth2TokenValidator<Jwt> subjectValidator = jwt -> jwt.getSubject() != null && !jwt.getSubject().isBlank()
                     ? OAuth2TokenValidatorResult.success()
                     : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "JWT subject is required", null));
-            decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
-                    JwtValidators.createDefaultWithIssuer(issuer), audienceValidator, subjectValidator));
+
+            decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefaultWithIssuer(issuer), audienceValidator, subjectValidator));
             return decoder;
         } catch (IllegalArgumentException | java.security.GeneralSecurityException exception) {
             throw new IllegalStateException("Invalid Base64-encoded RSA JWT public key configuration", exception);
@@ -124,11 +129,15 @@ public class AuthSecurityConfiguration {
                                 "/auth/v3/api-docs/**",
                                 "/auth/openapi/**").permitAll()
                         .requestMatchers(HttpMethod.PUT, "/auth/password").authenticated()
-                        .requestMatchers("/auth/users", "/auth/users/**", "/auth/roles", "/auth/roles/**")
+                        .requestMatchers("/auth/users",
+                                "/auth/users/**",
+                                "/auth/roles",
+                                "/auth/roles/**")
                         .hasRole("user-admin")
                         .anyRequest().denyAll())
-                .oauth2ResourceServer(resourceServer -> resourceServer
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
+                .oauth2ResourceServer(
+                        resourceServer ->
+                        resourceServer.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
                 .build();
     }
 

@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -68,6 +69,7 @@ class AuthSecurityIntegrationTest {
                 case "bootstrap" -> Optional.of(user("bootstrap", false, List.of("user")));
                 case "admin" -> Optional.of(user("admin", false, List.of("user-admin")));
                 case "forced" -> Optional.of(user("forced", true, List.of("user-admin")));
+                case "member" -> Optional.of(user("member", false, List.of("user")));
                 default -> Optional.empty();
             };
         });
@@ -81,8 +83,8 @@ class AuthSecurityIntegrationTest {
     @Test
     void allowsDatabaseUserLoginAndDoesNotCreateSession() throws Exception {
         mockMvc.perform(post("/auth/login")
-                        .contentType("application/json")
-                        .content("{\"username\":\"bootstrap\",\"password\":\"" + PASSWORD + "\"}"))
+                        .header("username", "bootstrap")
+                        .header("password", PASSWORD))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.passwordChangeRequired").value(false))
@@ -92,8 +94,8 @@ class AuthSecurityIntegrationTest {
     @Test
     void rejectsIncorrectDatabasePassword() throws Exception {
         mockMvc.perform(post("/auth/login")
-                        .contentType("application/json")
-                        .content("{\"username\":\"bootstrap\",\"password\":\"incorrect\"}"))
+                        .header("username", "bootstrap")
+                        .header("password", "incorrect"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -117,8 +119,8 @@ class AuthSecurityIntegrationTest {
     @Test
     void forcedPasswordChangeTokenHasNoRolesAndCanOnlyChangePassword() throws Exception {
         String token = mockMvc.perform(post("/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"forced\",\"password\":\"" + PASSWORD + "\"}"))
+                        .header("username", "forced")
+                        .header("password", PASSWORD))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.passwordChangeRequired").value(true))
                 .andReturn().getResponse().getContentAsString();
@@ -128,9 +130,32 @@ class AuthSecurityIntegrationTest {
                 .andExpect(status().isForbidden());
         mockMvc.perform(put("/auth/password")
                         .header("Authorization", "Bearer " + accessToken)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"a-longer-new-password\"}"))
+                        .header("currentPassword", PASSWORD)
+                        .header("newPassword", "a-longer-new-password"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void createsAndResetsUserPasswordsThroughHeaders() throws Exception {
+        String adminToken = login("admin");
+        when(authUserRepository.findByUsername("created"))
+                .thenReturn(Optional.of(user("created", true, List.of("user"))));
+
+        mockMvc.perform(post("/auth/users")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .header("username", "created")
+                        .header("password", "initial-password-123")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"roles\":[\"user\"]}"))
+                .andExpect(status().isCreated());
+        verify(authUserRepository).createUser(eq("created"), anyString(), eq(true), eq(true), eq(List.of("user")));
+
+        mockMvc.perform(put("/auth/users/member")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .header("password", "reset-password-123")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk());
+        verify(authUserRepository).updatePassword(eq(1L), anyString(), eq(true));
     }
 
     @Configuration
@@ -148,8 +173,8 @@ class AuthSecurityIntegrationTest {
 
     private String login(String username) throws Exception {
         String response = mockMvc.perform(post("/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"" + username + "\",\"password\":\"" + PASSWORD + "\"}"))
+                        .header("username", username)
+                        .header("password", PASSWORD))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return com.jayway.jsonpath.JsonPath.read(response, "$.accessToken");
