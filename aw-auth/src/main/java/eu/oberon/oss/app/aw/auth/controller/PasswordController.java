@@ -7,6 +7,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Objects;
+
 @RestController
 public class PasswordController implements PasswordApi {
 
@@ -18,7 +20,7 @@ public class PasswordController implements PasswordApi {
 
     @Override
     public ResponseEntity<Void> changePassword(ChangePasswordRequestDto request) {
-        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        String username = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
         userAccountService.changePassword(username, request.getCurrentPassword(), request.getNewPassword());
         return ResponseEntity.ok().build();
     }

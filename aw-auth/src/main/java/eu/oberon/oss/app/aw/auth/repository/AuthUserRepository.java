@@ -85,11 +85,12 @@ public class AuthUserRepository {
     }
 
     public int countEnabledUsersWithRole(String role) {
-        return jdbcTemplate.queryForObject(
+        Integer i = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM auth_users u " +
                         "JOIN auth_user_roles ur ON ur.user_id = u.id " +
                         "JOIN auth_roles r ON r.id = ur.role_id " +
                         "WHERE u.enabled = true AND r.name = ?", Integer.class, role);
+        return i == null ? 0 : i;
     }
 
     public List<String> findRoleNames() {
