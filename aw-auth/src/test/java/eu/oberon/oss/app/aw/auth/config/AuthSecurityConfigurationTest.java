@@ -2,21 +2,19 @@ package eu.oberon.oss.app.aw.auth.config;
 
 import eu.oberon.oss.app.aw.auth.model.AuthUser;
 import eu.oberon.oss.app.aw.auth.repository.AuthUserRepository;
+import eu.oberon.oss.app.aw.auth.repository.SettingsRepository;
+import generated.eu.oberon.oss.app.aw.auth.model.Argon2SettingsDto;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.env.SystemEnvironmentPropertySource;
-import org.springframework.mock.env.MockEnvironment;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.util.Base64;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -29,34 +27,30 @@ import static org.mockito.Mockito.when;
 class AuthSecurityConfigurationTest {
 
     @Test
-    void readsArgon2ParametersFromEnvironmentVariables() {
-        MockEnvironment environment = new MockEnvironment();
-        environment.getPropertySources().addFirst(new SystemEnvironmentPropertySource("test-environment", Map.of(
-                "AW_AUTH_ENCRYPTION_ARGON2_TYPE", "1",
-                "AW_AUTH_ENCRYPTION_ARGON2_VERSION", "16",
-                "AW_AUTH_ENCRYPTION_ARGON2_ITERATIONS", "2",
-                "AW_AUTH_ENCRYPTION_ARGON2_MEMORY_LIMIT", "2048",
-                "AW_AUTH_ENCRYPTION_ARGON2_PARALLELISM", "2",
-                "AW_AUTH_ENCRYPTION_ARGON2_SALT_LENGTH", "12",
-                "AW_AUTH_ENCRYPTION_ARGON2_HASH_LENGTH", "32",
-                "AW_AUTH_ENCRYPTION_ARGON2_CHAR_SET", "UTF-16LE")));
+    void usesPersistedArgon2ParametersForNewPasswordHashes() {
+        AuthSecurityConfiguration configuration = new AuthSecurityConfiguration();
+        SettingsRepository settingsRepository = mock(SettingsRepository.class);
+        when(settingsRepository.getArgon2Settings()).thenReturn(testSettings("UTF-16LE")
+                .argon2Type(Argon2SettingsDto.Argon2TypeEnum.ARGON2I)
+                .argon2Version(Argon2SettingsDto.Argon2VersionEnum.V1_0)
+                .argon2Iterations(2)
+                .argon2MemoryLimit(2048)
+                .argon2Parallelism(2)
+                .argon2SaltLength(12)
+                .argon2HashLength(32));
 
-        Argon2EncryptionParameters parameters = new Argon2EncryptionParameters(environment);
+        PasswordEncoder passwordEncoder = configuration.passwordEncoder(settingsRepository);
+        String encodedPassword = passwordEncoder.encode("pässword🔐");
 
-        assertEquals(1, parameters.getArgon2Type());
-        assertEquals(16, parameters.getArgon2Version());
-        assertEquals(2, parameters.getArgon2Iterations());
-        assertEquals(2048, parameters.getArgon2MemoryLimit());
-        assertEquals(2, parameters.getArgon2Parallelism());
-        assertEquals(12, parameters.getArgon2SaltLength());
-        assertEquals(32, parameters.getArgon2HashLength());
-        assertEquals(StandardCharsets.UTF_16LE, parameters.getArgon2CharSet());
+        assertTrue(encodedPassword.startsWith("$argon2i$v=16$m=2048,t=2,p=2$"));
+        assertTrue(encodedPassword.endsWith("$cs=UTF-16LE"));
     }
 
     @Test
     void authenticatesDatabaseUserWithItsStoredArgon2HashAndRole() {
         AuthSecurityConfiguration configuration = new AuthSecurityConfiguration();
-        PasswordEncoder passwordEncoder = configuration.passwordEncoder(testParameters());
+        PasswordEncoder passwordEncoder = new ConfiguredArgon2PasswordEncoder(
+                () -> testSettings("UTF-8"));
         String passwordHash = passwordEncoder.encode("correct-password");
         assertTrue(passwordHash.startsWith("$argon2id$v=19$m=1024,t=1,p=1$"));
         assertTrue(passwordEncoder.matches("correct-password", passwordHash));
@@ -77,6 +71,23 @@ class AuthSecurityConfigurationTest {
     }
 
     @Test
+    void usesPersistedCharsetForEachNewPasswordHash() {
+        AuthSecurityConfiguration configuration = new AuthSecurityConfiguration();
+        SettingsRepository settingsRepository = mock(SettingsRepository.class);
+        when(settingsRepository.getArgon2Settings()).thenReturn(
+                testSettings("UTF-16LE"), testSettings("UTF-8"));
+
+        PasswordEncoder passwordEncoder = configuration.passwordEncoder(settingsRepository);
+        String utf16Hash = passwordEncoder.encode("pässword🔐");
+        String utf8Hash = passwordEncoder.encode("pässword🔐");
+
+        assertTrue(utf16Hash.endsWith("$cs=UTF-16LE"));
+        assertTrue(utf8Hash.endsWith("$cs=UTF-8"));
+        assertTrue(passwordEncoder.matches("pässword🔐", utf16Hash));
+        assertTrue(passwordEncoder.matches("pässword🔐", utf8Hash));
+    }
+
+    @Test
     void rejectsMismatchedJwtSigningKeys() throws Exception {
         KeyPair signingKeyPair = generateKeyPair();
         KeyPair unrelatedKeyPair = generateKeyPair();
@@ -92,12 +103,15 @@ class AuthSecurityConfigurationTest {
         return generator.generateKeyPair();
     }
 
-    private Argon2EncryptionParameters testParameters() {
-        return new Argon2EncryptionParameters(new MockEnvironment()
-                .withProperty("aw.auth.encryption.argon2.iterations", "1")
-                .withProperty("aw.auth.encryption.argon2.memory.limit", "1024")
-                .withProperty("aw.auth.encryption.argon2.parallelism", "1")
-                .withProperty("aw.auth.encryption.argon2.salt.length", "8")
-                .withProperty("aw.auth.encryption.argon2.hash.length", "16"));
+    private Argon2SettingsDto testSettings(String charset) {
+        return new Argon2SettingsDto()
+                .argon2Type(Argon2SettingsDto.Argon2TypeEnum.ARGON2ID)
+                .argon2Version(Argon2SettingsDto.Argon2VersionEnum.V1_3)
+                .argon2Iterations(1)
+                .argon2MemoryLimit(1024)
+                .argon2Parallelism(1)
+                .argon2SaltLength(8)
+                .argon2HashLength(16)
+                .argon2CharacterSet(charset);
     }
 }

@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+    <changeSet id="auth-create-security-settings" author="TigerLilly64">
+        <createTable tableName="auth_security_settings">
+            <column name="id" type="smallint" defaultValueNumeric="1">
+                <constraints primaryKey="true" primaryKeyName="pk_auth_security_settings" nullable="false"/>
+            </column>
+            <column name="version" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="argon2_type" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="argon2_version" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="argon2_iterations" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="argon2_memory_limit" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="argon2_parallelism" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="argon2_salt_length" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="argon2_hash_length" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="argon2_character_set" type="varchar(16)" defaultValue="UTF-8">
+                <constraints nullable="false"/>
+            </column>
+            <column name="min_upper_case_letters" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="min_lower_case_letters" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="min_digits" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="min_symbols" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="min_password_length" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="max_password_length" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="lower_case_characters" type="text">
+                <constraints nullable="false"/>
+            </column>
+            <column name="upper_case_characters" type="text">
+                <constraints nullable="false"/>
+            </column>
+            <column name="digits_characters" type="text">
+                <constraints nullable="false"/>
+            </column>
+            <column name="symbols_characters" type="text">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="timestamp with time zone" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="varchar(255)" defaultValue="system">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <sql>ALTER TABLE auth_security_settings ADD CONSTRAINT ck_auth_security_settings_singleton CHECK (id = 1)</sql>
+        <sql>ALTER TABLE auth_security_settings ADD CONSTRAINT ck_auth_security_settings_argon_type CHECK (argon2_type in (0, 1, 2))</sql>
+        <sql>ALTER TABLE auth_security_settings ADD CONSTRAINT ck_auth_security_settings_argon_version CHECK (argon2_version in (16, 19))</sql>
+        <sql>ALTER TABLE auth_security_settings ADD CONSTRAINT ck_auth_security_settings_argon_costs CHECK (argon2_iterations &gt; 0 and argon2_memory_limit &gt; 0 and argon2_parallelism &gt; 0 and argon2_salt_length &gt; 0 and argon2_hash_length &gt; 0)</sql>
+        <sql>ALTER TABLE auth_security_settings ADD CONSTRAINT ck_auth_security_settings_utf8 CHECK (argon2_character_set = 'UTF-8')</sql>
+        <sql>ALTER TABLE auth_security_settings ADD CONSTRAINT ck_auth_security_settings_password_policy CHECK (min_upper_case_letters &gt;= 0 and min_lower_case_letters &gt;= 0 and min_digits &gt;= 0 and min_symbols &gt;= 0 and min_password_length &gt;= 0 and max_password_length &gt;= min_password_length)</sql>
+
+        <insert tableName="auth_security_settings">
+            <column name="id" valueNumeric="1"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="argon2_type" valueNumeric="2"/>
+            <column name="argon2_version" valueNumeric="19"/>
+            <column name="argon2_iterations" valueNumeric="20"/>
+            <column name="argon2_memory_limit" valueNumeric="1024"/>
+            <column name="argon2_parallelism" valueNumeric="8"/>
+            <column name="argon2_salt_length" valueNumeric="16"/>
+            <column name="argon2_hash_length" valueNumeric="48"/>
+            <column name="argon2_character_set" value="UTF-8"/>
+            <column name="min_upper_case_letters" valueNumeric="1"/>
+            <column name="min_lower_case_letters" valueNumeric="1"/>
+            <column name="min_digits" valueNumeric="1"/>
+            <column name="min_symbols" valueNumeric="1"/>
+            <column name="min_password_length" valueNumeric="8"/>
+            <column name="max_password_length" valueNumeric="100"/>
+            <column name="lower_case_characters" value="abcdefghijklmnopqrstuvwxyz"/>
+            <column name="upper_case_characters" value="ABCDEFGHIJKLMNOPQRSTUVWXYZ"/>
+            <column name="digits_characters" value="012345678"/>
+            <column name="symbols_characters" value="!#$%&amp;*+,-./:;&lt;=&gt;?^_~"/>
+            <column name="updated_by" value="system"/>
+        </insert>
+    </changeSet>
+    <changeSet id="auth-update-argon2-character-set" author="TigerLilly64">
+        <sql>ALTER TABLE auth_security_settings DROP CONSTRAINT ck_auth_security_settings_utf8</sql>
+        <modifyDataType tableName="auth_security_settings" columnName="argon2_character_set" newDataType="varchar(64)"/>
+    </changeSet>
+</databaseChangeLog>

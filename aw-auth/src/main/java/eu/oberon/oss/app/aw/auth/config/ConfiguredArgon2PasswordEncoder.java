@@ -3,12 +3,19 @@ package eu.oberon.oss.app.aw.auth.config;
 import org.bouncycastle.crypto.generators.Argon2BytesGenerator;
 import org.bouncycastle.crypto.params.Argon2Parameters;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import generated.eu.oberon.oss.app.aw.auth.model.Argon2SettingsDto;
 
+import java.nio.ByteBuffer;
+import java.nio.CharBuffer;
+import java.nio.charset.Charset;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -17,39 +24,52 @@ public class ConfiguredArgon2PasswordEncoder implements PasswordEncoder {
     private static final Map<Integer, String> TYPE_NAMES = Map.of(
             Argon2Parameters.ARGON2_d, "argon2d",
             Argon2Parameters.ARGON2_i, "argon2i",
-            Argon2Parameters.ARGON2_id, "argon2id");
+            Argon2Parameters.ARGON2_id, "argon2id"
+    );
+
     private static final Map<String, Integer> TYPES = Map.of(
             "argon2d", Argon2Parameters.ARGON2_d,
             "argon2i", Argon2Parameters.ARGON2_i,
-            "argon2id", Argon2Parameters.ARGON2_id);
-    private static final Pattern ENCODED_PASSWORD = Pattern.compile(
-            "^\\$(argon2d|argon2i|argon2id)\\$v=(16|19)\\$m=(\\d+),t=(\\d+),p=(\\d+)\\$([A-Za-z0-9+/]+={0,2})\\$([A-Za-z0-9+/]+={0,2})$");
+            "argon2id", Argon2Parameters.ARGON2_id
+    );
 
-    private final Argon2EncryptionParameters parameters;
+    private static final Pattern ENCODED_PASSWORD = Pattern.compile(
+            "^\\$(argon2d|argon2i|argon2id)" +        // Argon 2 type
+                    "\\$v=(16|19)" +                        // Version
+                    "\\$m=(\\d+),t=(\\d+),p=(\\d+)" +       // Memory, iterations, parallelism
+                    "\\$([A-Za-z0-9+/]+={0,2})" +           // Salt
+                    "\\$([A-Za-z0-9+/]+={0,2})(?:" +        // Password hash
+                    "\\$cs=([A-Za-z0-9._:-]{1,64}))?$");    // character set
+
+    private final Supplier<Argon2SettingsDto> settingsSupplier;
     private final SecureRandom secureRandom = new SecureRandom();
 
-    public ConfiguredArgon2PasswordEncoder(Argon2EncryptionParameters parameters) {
-        this.parameters = Objects.requireNonNull(parameters);
-        validateParameters();
+    public ConfiguredArgon2PasswordEncoder(Supplier<Argon2SettingsDto> settingsSupplier) {
+        this.settingsSupplier = Objects.requireNonNull(settingsSupplier);
     }
 
     @Override
     public String encode(CharSequence rawPassword) {
         Objects.requireNonNull(rawPassword);
-        byte[] salt = new byte[parameters.getArgon2SaltLength()];
+        Argon2SettingsDto settings = Objects.requireNonNull(settingsSupplier.get());
+        int type = argon2Type(settings);
+        int version = argon2Version(settings);
+        validateParameters(settings, type, version);
+        Charset charset = Charset.forName(settings.getArgon2CharacterSet());
+        byte[] salt = new byte[settings.getArgon2SaltLength()];
         secureRandom.nextBytes(salt);
-        byte[] hash = hash(rawPassword.toString().getBytes(parameters.getArgon2CharSet()), salt,
-                parameters.getArgon2Type(), parameters.getArgon2Version(), parameters.getArgon2Iterations(),
-                parameters.getArgon2MemoryLimit(), parameters.getArgon2Parallelism(), parameters.getArgon2HashLength());
+        byte[] hash = hash(passwordBytes(rawPassword, charset), salt,
+                type, version, settings.getArgon2Iterations(), settings.getArgon2MemoryLimit(),
+                settings.getArgon2Parallelism(), settings.getArgon2HashLength());
 
         return "$%s$v=%d$m=%d,t=%d,p=%d$%s$%s".formatted(
-                TYPE_NAMES.get(parameters.getArgon2Type()),
-                parameters.getArgon2Version(),
-                parameters.getArgon2MemoryLimit(),
-                parameters.getArgon2Iterations(),
-                parameters.getArgon2Parallelism(),
+                TYPE_NAMES.get(type),
+                version,
+                settings.getArgon2MemoryLimit(),
+                settings.getArgon2Iterations(),
+                settings.getArgon2Parallelism(),
                 Base64.getEncoder().withoutPadding().encodeToString(salt),
-                Base64.getEncoder().withoutPadding().encodeToString(hash));
+                Base64.getEncoder().withoutPadding().encodeToString(hash)) + "$cs=" + charset.name();
     }
 
     @Override
@@ -71,16 +91,30 @@ public class ConfiguredArgon2PasswordEncoder implements PasswordEncoder {
             int parallelism = Integer.parseInt(matcher.group(5));
             byte[] salt = Base64.getDecoder().decode(matcher.group(6));
             byte[] expectedHash = Base64.getDecoder().decode(matcher.group(7));
+            Charset charset = matcher.group(8) == null
+                    ? StandardCharsets.UTF_8
+                    : Charset.forName(matcher.group(8));
             if (memory < 8L * parallelism || iterations < 1 || parallelism < 1
                     || salt.length < 8 || expectedHash.length < 4) {
                 return false;
             }
 
-            byte[] actualHash = hash(rawPassword.toString().getBytes(parameters.getArgon2CharSet()), salt,
+            byte[] actualHash = hash(passwordBytes(rawPassword, charset), salt,
                     type, version, iterations, memory, parallelism, expectedHash.length);
             return MessageDigest.isEqual(expectedHash, actualHash);
         } catch (IllegalArgumentException _) {
             return false;
+        }
+    }
+
+    private static byte[] passwordBytes(CharSequence rawPassword, Charset charset) {
+        try {
+            ByteBuffer encoded = charset.newEncoder().encode(CharBuffer.wrap(rawPassword));
+            byte[] passwordBytes = new byte[encoded.remaining()];
+            encoded.get(passwordBytes);
+            return passwordBytes;
+        } catch (CharacterCodingException exception) {
+            throw new IllegalArgumentException("Password cannot be encoded with charset " + charset.name(), exception);
         }
     }
 
@@ -101,17 +135,31 @@ public class ConfiguredArgon2PasswordEncoder implements PasswordEncoder {
         return hash;
     }
 
-    private void validateParameters() {
-        if (!TYPE_NAMES.containsKey(parameters.getArgon2Type())) {
-            throw new IllegalArgumentException("Unsupported Argon2 type: " + parameters.getArgon2Type());
+    private static int argon2Type(Argon2SettingsDto settings) {
+        return switch (settings.getArgon2Type()) {
+            case ARGON2D -> Argon2Parameters.ARGON2_d;
+            case ARGON2I -> Argon2Parameters.ARGON2_i;
+            case ARGON2ID -> Argon2Parameters.ARGON2_id;
+        };
+    }
+
+    private static int argon2Version(Argon2SettingsDto settings) {
+        return switch (settings.getArgon2Version()) {
+            case V1_0 -> Argon2Parameters.ARGON2_VERSION_10;
+            case V1_3 -> Argon2Parameters.ARGON2_VERSION_13;
+        };
+    }
+
+    private static void validateParameters(Argon2SettingsDto settings, int type, int version) {
+        if (!TYPE_NAMES.containsKey(type)) {
+            throw new IllegalArgumentException("Unsupported Argon2 type: " + settings.getArgon2Type());
         }
-        if (parameters.getArgon2Version() != Argon2Parameters.ARGON2_VERSION_10
-                && parameters.getArgon2Version() != Argon2Parameters.ARGON2_VERSION_13) {
-            throw new IllegalArgumentException("Unsupported Argon2 version: " + parameters.getArgon2Version());
+        if (version != Argon2Parameters.ARGON2_VERSION_10 && version != Argon2Parameters.ARGON2_VERSION_13) {
+            throw new IllegalArgumentException("Unsupported Argon2 version: " + settings.getArgon2Version());
         }
-        if (parameters.getArgon2Iterations() < 1 || parameters.getArgon2Parallelism() < 1
-                || parameters.getArgon2MemoryLimit() < 8L * parameters.getArgon2Parallelism()
-                || parameters.getArgon2SaltLength() < 8 || parameters.getArgon2HashLength() < 4) {
+        if (settings.getArgon2Iterations() < 1 || settings.getArgon2Parallelism() < 1
+                || settings.getArgon2MemoryLimit() < 8L * settings.getArgon2Parallelism()
+                || settings.getArgon2SaltLength() < 8 || settings.getArgon2HashLength() < 4) {
             throw new IllegalArgumentException("Invalid Argon2 encryption parameters");
         }
     }

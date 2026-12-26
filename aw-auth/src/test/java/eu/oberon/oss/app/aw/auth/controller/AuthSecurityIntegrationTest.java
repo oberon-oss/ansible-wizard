@@ -1,12 +1,13 @@
 package eu.oberon.oss.app.aw.auth.controller;
 
 import eu.oberon.oss.app.aw.auth.config.AuthSecurityConfiguration;
-import eu.oberon.oss.app.aw.auth.config.Argon2EncryptionParameters;
 import eu.oberon.oss.app.aw.auth.config.ConfiguredArgon2PasswordEncoder;
 import eu.oberon.oss.app.aw.auth.model.AuthUser;
 import eu.oberon.oss.app.aw.auth.repository.AuthUserRepository;
+import eu.oberon.oss.app.aw.auth.repository.SettingsRepository;
 import eu.oberon.oss.app.aw.auth.service.AuthenticationService;
 import eu.oberon.oss.app.aw.auth.service.UserAccountService;
+import generated.eu.oberon.oss.app.aw.auth.model.Argon2SettingsDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,7 +15,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.mock.env.MockEnvironment;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
@@ -45,7 +45,7 @@ class AuthSecurityIntegrationTest {
 
     private static final String PASSWORD = "correct-password";
     private static final String PASSWORD_HASH = new ConfiguredArgon2PasswordEncoder(
-            new Argon2EncryptionParameters(new MockEnvironment())).encode(PASSWORD);
+            AuthSecurityIntegrationTest::argon2Settings).encode(PASSWORD);
     private static final KeyPair KEY_PAIR = generateKeyPair();
 
     @Autowired
@@ -115,8 +115,11 @@ class AuthSecurityIntegrationTest {
         mockMvc.perform(get("/auth/login")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/not-an-auth-endpoint")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/auth/users")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/auth/settings/argon")).andExpect(status().isUnauthorized());
         String userToken = login("bootstrap");
         mockMvc.perform(get("/auth/users").header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/auth/settings/argon").header("Authorization", "Bearer " + userToken))
                 .andExpect(status().isForbidden());
 
         String adminToken = login("admin");
@@ -171,7 +174,7 @@ class AuthSecurityIntegrationTest {
 
     @Configuration
     @EnableWebMvc
-    @Import({AuthSecurityConfiguration.class, Argon2EncryptionParameters.class, AuthController.class, UserManagementController.class,
+    @Import({AuthSecurityConfiguration.class, AuthController.class, UserManagementController.class,
             PasswordController.class, AuthenticationService.class, UserAccountService.class,
             AuthenticationExceptionHandler.class})
     static class TestConfiguration {
@@ -179,6 +182,13 @@ class AuthSecurityIntegrationTest {
         @Bean
         AuthUserRepository authUserRepository() {
             return mock(AuthUserRepository.class);
+        }
+
+        @Bean
+        SettingsRepository settingsRepository() {
+            SettingsRepository settingsRepository = mock(SettingsRepository.class);
+            when(settingsRepository.getArgon2Settings()).thenReturn(argon2Settings());
+            return settingsRepository;
         }
     }
 
@@ -193,6 +203,18 @@ class AuthSecurityIntegrationTest {
 
     private static AuthUser user(String username, boolean mustChangePassword, List<String> roles) {
         return new AuthUser(1, username, PASSWORD_HASH, true, mustChangePassword, roles);
+    }
+
+    private static Argon2SettingsDto argon2Settings() {
+        return new Argon2SettingsDto()
+                .argon2Type(Argon2SettingsDto.Argon2TypeEnum.ARGON2ID)
+                .argon2Version(Argon2SettingsDto.Argon2VersionEnum.V1_3)
+                .argon2Iterations(1)
+                .argon2MemoryLimit(1024)
+                .argon2Parallelism(1)
+                .argon2SaltLength(8)
+                .argon2HashLength(16)
+                .argon2CharacterSet("UTF-8");
     }
 
     private static KeyPair generateKeyPair() {

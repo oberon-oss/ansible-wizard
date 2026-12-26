@@ -7,11 +7,12 @@ servers:
     -   url: /ansible-wizard
         description: Ansible Wizard reverse-proxy base path
 security:
-    -   bearerAuth: []
+    -   bearerAuth: [ ]
 tags:
     -   name: Authentication
     -   name: Password
     -   name: UserManagement
+    -   name: Settings
 paths:
     /auth/login:
         post:
@@ -19,7 +20,7 @@ paths:
                 - Authentication
             operationId: login
             description: Authenticate an account and issue a short-lived JWT.
-            security: []
+            security: [ ]
             parameters:
                 -   $ref: '#/components/parameters/LoginUsername'
                 -   $ref: '#/components/parameters/LoginPassword'
@@ -66,9 +67,13 @@ paths:
                                 items:
                                     $ref: '#/components/schemas/UserResponse'
                 401:
-                    description: Missing or invalid authentication token.
+                    $ref: '#/components/responses/NotAuthenticated'
                 403:
-                    description: The caller does not have the user-admin role.
+                    $ref: '#/components/responses/Unauthorized'
+                500:
+                    $ref: '#/components/responses/InternalServerError'
+                503:
+                    $ref: '#/components/responses/ServiceUnavailable'
         post:
             tags:
                 - UserManagement
@@ -92,12 +97,16 @@ paths:
                                 $ref: '#/components/schemas/UserResponse'
                 400:
                     description: Request is invalid.
-                401:
-                    description: Missing or invalid authentication token.
-                403:
-                    description: The caller does not have the user-admin role.
                 409:
                     description: Username already exists.
+                401:
+                    $ref: '#/components/responses/NotAuthenticated'
+                403:
+                    $ref: '#/components/responses/Unauthorized'
+                500:
+                    $ref: '#/components/responses/InternalServerError'
+                503:
+                    $ref: '#/components/responses/ServiceUnavailable'
     /auth/users/{username}:
         put:
             tags:
@@ -122,14 +131,17 @@ paths:
                                 $ref: '#/components/schemas/UserResponse'
                 400:
                     description: Request is invalid.
-                401:
-                    description: Missing or invalid authentication token.
-                403:
-                    description: The caller does not have the user-admin role.
-                404:
-                    description: User does not exist.
                 409:
                     description: Update would leave no enabled user-admin account.
+                401:
+                    $ref: '#/components/responses/NotAuthenticated'
+                403:
+                    $ref: '#/components/responses/Unauthorized'
+                500:
+                    $ref: '#/components/responses/InternalServerError'
+                503:
+                    $ref: '#/components/responses/ServiceUnavailable'
+
     /auth/users/{username}/disable:
         post:
             tags:
@@ -141,14 +153,17 @@ paths:
             responses:
                 204:
                     description: User disabled.
-                401:
-                    description: Missing or invalid authentication token.
-                403:
-                    description: The caller does not have the user-admin role.
-                404:
-                    description: User does not exist.
                 409:
                     description: Disabling this account would leave no enabled user-admin account.
+                401:
+                    $ref: '#/components/responses/NotAuthenticated'
+                403:
+                    $ref: '#/components/responses/Unauthorized'
+                500:
+                    $ref: '#/components/responses/InternalServerError'
+                503:
+                    $ref: '#/components/responses/ServiceUnavailable'
+
     /auth/roles:
         get:
             tags:
@@ -165,9 +180,103 @@ paths:
                                 items:
                                     type: string
                 401:
-                    description: Missing or invalid authentication token.
+                    $ref: '#/components/responses/NotAuthenticated'
                 403:
-                    description: The caller does not have the user-admin role.
+                    $ref: '#/components/responses/Unauthorized'
+                500:
+                    $ref: '#/components/responses/InternalServerError'
+                503:
+                    $ref: '#/components/responses/ServiceUnavailable'
+    /auth/settings/argon:
+        get:
+            operationId: getArgon2Settings
+            description: Retrieve Argon2 settings.
+            tags:
+                - Settings
+            responses:
+                200:
+                    description: Argon2 settings retrieved successfully.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Argon2Settings'
+                401:
+                    $ref: '#/components/responses/NotAuthenticated'
+                403:
+                    $ref: '#/components/responses/Unauthorized'
+                500:
+                    $ref: '#/components/responses/InternalServerError'
+                503:
+                    $ref: '#/components/responses/ServiceUnavailable'
+        put:
+            operationId: updateArgon2Settings
+            description: Update Argon2 settings.
+            tags:
+                - Settings
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/Argon2Settings'
+            responses:
+                204:
+                    description: Argon2 settings updated successfully.
+                400:
+                    description: Invalid Argon2 settings provided.
+                401:
+                    $ref: '#/components/responses/NotAuthenticated'
+                403:
+                    $ref: '#/components/responses/Unauthorized'
+                500:
+                    $ref: '#/components/responses/InternalServerError'
+                503:
+                    $ref: '#/components/responses/ServiceUnavailable'
+    /auth/settings/password-validation-parameters:
+        get:
+            operationId: getPasswordValidationParameters
+            description: Retrieve password validation parameters.
+            tags:
+                - Settings
+            responses:
+                200:
+                    description: Password validation settings retrieved successfully.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PasswordValidatorParameters'
+                401:
+                    $ref: '#/components/responses/NotAuthenticated'
+                403:
+                    $ref: '#/components/responses/Unauthorized'
+                500:
+                    $ref: '#/components/responses/InternalServerError'
+                503:
+                    $ref: '#/components/responses/ServiceUnavailable'
+        put:
+            operationId: savePasswordValidationParameters
+            description: Save password validation parameters.
+            tags:
+                - Settings
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PasswordValidatorParameters'
+            responses:
+                204:
+                    description: Password validation parameters updated successfully.
+                400:
+                    description: Invalid password validation parameters provided.
+                401:
+                    $ref: '#/components/responses/NotAuthenticated'
+                403:
+                    $ref: '#/components/responses/Unauthorized'
+                500:
+                    $ref: '#/components/responses/InternalServerError'
+                503:
+                    $ref: '#/components/responses/ServiceUnavailable'
 components:
     securitySchemes:
         bearerAuth:
@@ -244,6 +353,88 @@ components:
                 minLength: 12
                 description: Must be at least 12 characters and no more than 72 UTF-8 bytes.
     schemas:
+        PasswordValidatorParameters:
+            type: object
+            properties:
+                minimum_password_length:
+                    type: integer
+                    minimum: 8
+                    description: The minimum length of passwords.
+                    default: 8
+                maximum_password_length:
+                    type: integer
+                    minimum: 15
+                    description: The maximum length of passwords.
+                    default: 15
+                minimum_lowercase_characters:
+                    type: integer
+                    minimum: 1
+                    description: The minimum number of lowercase characters required in passwords.
+                    default: 1
+                minimum_uppercase_characters:
+                    type: integer
+                    minimum: 1
+                    description: The minimum number of uppercase characters required in passwords.
+                    default: 1
+                minimum_numeric_characters:
+                    type: integer
+                    minimum: 1
+                    description: The minimum number of numeric characters required in passwords.
+                    default: 1
+                minimum_special_characters:
+                    type: integer
+                    minimum: 1
+                    description: The minimum number of special characters required in passwords.
+                    default: 1
+
+        Argon2Settings:
+            type: object
+            properties:
+                argon2_type:
+                    description: The type of Argon2 algorithm to use.
+                    type: string
+                    enum:
+                        - Argon2d
+                        - Argon2i
+                        - Argon2id
+                argon2_version:
+                    description: The version of Argon2 to use.
+                    type: string
+                    enum:
+                        - v1.0
+                        - v1.3
+                argon2_iterations:
+                    description: The number of iterations to use when hashing passwords.
+                    type: integer
+                    minimum: 1
+                    default: 20
+                argon2_memory_limit:
+                    description: The maximum amount of memory (in kilobytes) that can be used.
+                    type: integer
+                    minimum: 1
+                    default: 1024
+                argon2_parallelism:
+                    description: The number of threads to use when hashing passwords.
+                    type: integer
+                    minimum: 1
+                    default: 8
+                argon2_salt_length:
+                    description: The length of the salt to use when hashing passwords.
+                    type: integer
+                    minimum: 1
+                    default: 16
+                argon2_hash_length:
+                    description: The length of the hash to use when hashing passwords.
+                    type: integer
+                    minimum: 1
+                    default: 48
+                argon2_character_set:
+                    description: Charset used to encode passwords before hashing. New hashes record this value so later changes do not affect verification.
+                    type: string
+                    minLength: 1
+                    maxLength: 64
+                    pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]*$'
+                    default: UTF-8
         TokenResponse:
             type: object
             required:
@@ -309,3 +500,12 @@ components:
                     type: array
                     items:
                         type: string
+    responses:
+        NotAuthenticated:
+            description: Not authenticated.
+        Unauthorized:
+            description: Not authorized. User does not have the required permission.
+        InternalServerError:
+            description: Internal server error.
+        ServiceUnavailable:
+            description: Service unavailable.

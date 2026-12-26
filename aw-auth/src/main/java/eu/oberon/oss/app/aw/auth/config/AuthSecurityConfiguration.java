@@ -4,6 +4,7 @@ import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import eu.oberon.oss.app.aw.auth.repository.AuthUserRepository;
+import eu.oberon.oss.app.aw.auth.repository.SettingsRepository;
 import eu.oberon.oss.app.aw.auth.service.DatabaseUserDetailsService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -46,8 +47,8 @@ import java.util.List;
 public class AuthSecurityConfiguration {
 
     @Bean
-    PasswordEncoder passwordEncoder(Argon2EncryptionParameters argon2EncryptionParameters) {
-        return new ConfiguredArgon2PasswordEncoder(argon2EncryptionParameters);
+    PasswordEncoder passwordEncoder(SettingsRepository settingsRepository) {
+        return new ConfiguredArgon2PasswordEncoder(settingsRepository::getArgon2Settings);
     }
 
     @Bean
@@ -131,12 +132,13 @@ public class AuthSecurityConfiguration {
                         .requestMatchers("/auth/users",
                                 "/auth/users/**",
                                 "/auth/roles",
-                                "/auth/roles/**")
+                                "/auth/roles/**",
+                                "/auth/settings/**")
                         .hasRole("user-admin")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(
                         resourceServer ->
-                        resourceServer.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
+                                resourceServer.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
                 .build();
     }
 

@@ -225,10 +225,11 @@ class BackendSchemaChangelogIntegrationTest {
     }
 
     private static void assertAuthChangelog(Connection connection) throws SQLException {
-        assertEquals(1, queryInt(connection,
+        assertEquals(3, queryInt(connection,
                 "SELECT COUNT(*) FROM public.databasechangelog WHERE author = 'TigerLilly64' " +
                         "AND target_database = 'db_auth' " +
-                        "AND id = 'auth-create-users-and-roles' " +
+                        "AND id IN ('auth-create-users-and-roles', 'auth-create-security-settings', " +
+                        "'auth-update-argon2-character-set') " +
                         "AND filename LIKE 'db/changelog-auth/%'"));
     }
 
@@ -246,6 +247,28 @@ class BackendSchemaChangelogIntegrationTest {
         assertEquals(3, queryInt(connection,
                 "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' " +
                         "AND table_name IN ('auth_users', 'auth_roles', 'auth_user_roles')"));
+        assertEquals(1, queryInt(connection,
+                "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' " +
+                        "AND table_name = 'auth_security_settings'"));
+        assertEquals(1, queryInt(connection,
+                "SELECT COUNT(*) FROM auth_security_settings WHERE id = 1 AND version = 0 " +
+                        "AND argon2_type = 2 AND argon2_version = 19 AND argon2_iterations = 20 " +
+                        "AND argon2_memory_limit = 1024 AND argon2_parallelism = 8 " +
+                        "AND argon2_salt_length = 16 AND argon2_hash_length = 48 " +
+                        "AND argon2_character_set = 'UTF-8' AND min_upper_case_letters = 1 " +
+                        "AND min_lower_case_letters = 1 AND min_digits = 1 AND min_symbols = 1 " +
+                        "AND min_password_length = 8 AND max_password_length = 100 " +
+                        "AND lower_case_characters = 'abcdefghijklmnopqrstuvwxyz' " +
+                        "AND upper_case_characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' " +
+                        "AND digits_characters = '012345678' " +
+                        "AND symbols_characters = '!#$%&*+,-./:;<=>?^_~' AND updated_by = 'system'"));
+        assertEquals(64, queryInt(connection,
+                "SELECT character_maximum_length FROM information_schema.columns WHERE table_schema = 'public' " +
+                        "AND table_name = 'auth_security_settings' AND column_name = 'argon2_character_set'"));
+        assertEquals(0, queryInt(connection,
+                "SELECT COUNT(*) FROM information_schema.table_constraints WHERE table_schema = 'public' " +
+                        "AND table_name = 'auth_security_settings' " +
+                        "AND constraint_name = 'ck_auth_security_settings_utf8'"));
         assertEquals(1, queryInt(connection,
                 "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' " +
                         "AND table_name = 'auth_users' AND column_name = 'must_change_password' " +

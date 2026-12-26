@@ -1,10 +1,9 @@
 package eu.oberon.oss.app.aw.auth.service;
 
 import eu.oberon.oss.app.aw.auth.repository.AuthUserRepository;
-import eu.oberon.oss.app.aw.auth.config.Argon2EncryptionParameters;
 import eu.oberon.oss.app.aw.auth.config.ConfiguredArgon2PasswordEncoder;
+import generated.eu.oberon.oss.app.aw.auth.model.Argon2SettingsDto;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.env.MockEnvironment;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
@@ -55,6 +54,14 @@ class BootstrapAccountInitializerTest {
     }
 
     private PasswordEncoder passwordEncoder() {
-        return new ConfiguredArgon2PasswordEncoder(new Argon2EncryptionParameters(new MockEnvironment()));
+        return new ConfiguredArgon2PasswordEncoder(() -> new Argon2SettingsDto()
+                .argon2Type(Argon2SettingsDto.Argon2TypeEnum.ARGON2ID)
+                .argon2Version(Argon2SettingsDto.Argon2VersionEnum.V1_3)
+                .argon2Iterations(1)
+                .argon2MemoryLimit(1024)
+                .argon2Parallelism(1)
+                .argon2SaltLength(8)
+                .argon2HashLength(16)
+                .argon2CharacterSet("UTF-8"));
     }
 }
