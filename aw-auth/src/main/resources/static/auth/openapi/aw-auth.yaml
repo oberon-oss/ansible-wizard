@@ -324,8 +324,7 @@ components:
             schema:
                 type: string
                 format: password
-                minLength: 12
-                description: Must be at least 12 characters and no more than 72 UTF-8 bytes.
+                description: Must satisfy the password validator settings configured by an administrator.
         ResetPassword:
             name: password
             in: header
@@ -334,8 +333,7 @@ components:
             schema:
                 type: string
                 format: password
-                minLength: 12
-                description: Must be at least 12 characters and no more than 72 UTF-8 bytes.
+                description: Must satisfy the password validator settings configured by an administrator.
         CurrentPassword:
             name: currentPassword
             in: header
@@ -350,11 +348,21 @@ components:
             schema:
                 type: string
                 format: password
-                minLength: 12
-                description: Must be at least 12 characters and no more than 72 UTF-8 bytes.
+                description: Must satisfy the password validator settings configured by an administrator.
     schemas:
         PasswordValidatorParameters:
             type: object
+            required:
+                - minimum_password_length
+                - maximum_password_length
+                - minimum_lowercase_characters
+                - minimum_uppercase_characters
+                - minimum_numeric_characters
+                - minimum_special_characters
+                - lower_case_characters
+                - upper_case_characters
+                - digits_characters
+                - symbols_characters
             properties:
                 minimum_password_length:
                     type: integer
@@ -386,6 +394,22 @@ components:
                     minimum: 1
                     description: The minimum number of special characters required in passwords.
                     default: 1
+                lower_case_characters:
+                    type: string
+                    minLength: 1
+                    description: Every code point must be a Unicode lowercase letter.
+                upper_case_characters:
+                    type: string
+                    minLength: 1
+                    description: Every code point must be a Unicode uppercase letter.
+                digits_characters:
+                    type: string
+                    minLength: 1
+                    description: Every code point must be a Unicode decimal digit.
+                symbols_characters:
+                    type: string
+                    minLength: 1
+                    description: Every code point must be Unicode punctuation or a symbol; whitespace is not allowed.
 
         Argon2Settings:
             type: object

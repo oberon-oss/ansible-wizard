@@ -2,12 +2,17 @@ package eu.oberon.oss.app.aw.auth.controller;
 
 import eu.oberon.oss.app.aw.auth.config.AuthSecurityConfiguration;
 import eu.oberon.oss.app.aw.auth.config.ConfiguredArgon2PasswordEncoder;
+import eu.oberon.oss.app.aw.auth.PassayPasswordValidator;
 import eu.oberon.oss.app.aw.auth.model.AuthUser;
 import eu.oberon.oss.app.aw.auth.repository.AuthUserRepository;
 import eu.oberon.oss.app.aw.auth.repository.SettingsRepository;
 import eu.oberon.oss.app.aw.auth.service.AuthenticationService;
+import eu.oberon.oss.app.aw.auth.service.SettingsService;
+import eu.oberon.oss.app.aw.auth.service.PasswordValidatorSettingsValidator;
 import eu.oberon.oss.app.aw.auth.service.UserAccountService;
 import generated.eu.oberon.oss.app.aw.auth.model.Argon2SettingsDto;
+import generated.eu.oberon.oss.app.aw.auth.model.PasswordValidatorParametersDto;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +35,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -52,6 +58,8 @@ class AuthSecurityIntegrationTest {
     private WebApplicationContext context;
     @Autowired
     private AuthUserRepository authUserRepository;
+    @Autowired
+    private SettingsRepository settingsRepository;
     private MockMvc mockMvc;
 
     @DynamicPropertySource
@@ -66,6 +74,11 @@ class AuthSecurityIntegrationTest {
     @BeforeEach
     void setUp() {
         reset(authUserRepository);
+        reset(settingsRepository);
+        when(settingsRepository.getArgon2Settings()).thenReturn(argon2Settings());
+        when(settingsRepository.getPasswordValidatorSettings()).thenReturn(new SettingsRepository.PasswordValidatorSettings(
+                1, 1, 1, 1, 8, 100, "abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+                "0123456789", "!#$%&*+,-./:;<=>?^_~"));
         when(authUserRepository.findByUsername(anyString())).thenAnswer(invocation -> {
             String username = invocation.getArgument(0);
             return switch (username) {
@@ -145,7 +158,7 @@ class AuthSecurityIntegrationTest {
         mockMvc.perform(put("/auth/password")
                         .header("Authorization", "Bearer " + accessToken)
                         .header("currentPassword", PASSWORD)
-                        .header("newPassword", "a-longer-new-password"))
+                        .header("newPassword", "A-longer-new-password1!"))
                 .andExpect(status().isOk());
     }
 
@@ -158,7 +171,7 @@ class AuthSecurityIntegrationTest {
         mockMvc.perform(post("/auth/users")
                         .header("Authorization", "Bearer " + adminToken)
                         .header("username", "created")
-                        .header("password", "initial-password-123")
+                        .header("password", "Initial-password-123!")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"roles\":[\"user\"]}"))
                 .andExpect(status().isCreated());
@@ -166,16 +179,85 @@ class AuthSecurityIntegrationTest {
 
         mockMvc.perform(put("/auth/users/member")
                         .header("Authorization", "Bearer " + adminToken)
-                        .header("password", "reset-password-123")
+                        .header("password", "Reset-password-123!")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk());
         verify(authUserRepository).updatePassword(eq(1L), anyString(), eq(true));
     }
 
+    @Test
+    void getsAndSavesPasswordValidatorSettingsForAdministrators() throws Exception {
+        String adminToken = login("admin");
+        PasswordValidatorParametersDto storedParameters = passwordValidatorParameters();
+        when(settingsRepository.getPasswordValidationParameters()).thenReturn(storedParameters);
+
+        mockMvc.perform(get("/auth/settings/password-validation-parameters")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.minimum_password_length").value(12))
+                .andExpect(jsonPath("$.maximum_password_length").value(72))
+                .andExpect(jsonPath("$.lower_case_characters").value("abcdefghijklmno"))
+                .andExpect(jsonPath("$.upper_case_characters").value("ABCDEFGHIJKLMNO"))
+                .andExpect(jsonPath("$.digits_characters").value("0123456789"))
+                .andExpect(jsonPath("$.symbols_characters").value("!@#$%^&*()"));
+
+        mockMvc.perform(put("/auth/settings/password-validation-parameters")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "minimum_password_length": 12,
+                                  "maximum_password_length": 72,
+                                  "minimum_lowercase_characters": 2,
+                                  "minimum_uppercase_characters": 2,
+                                  "minimum_numeric_characters": 2,
+                                  "minimum_special_characters": 2,
+                                  "lower_case_characters": "abcdefghijklmno",
+                                  "upper_case_characters": "ABCDEFGHIJKLMNO",
+                                  "digits_characters": "0123456789",
+                                  "symbols_characters": "!@#$%^&*()"
+                                }
+                                """))
+                .andExpect(status().isNoContent());
+
+        ArgumentCaptor<PasswordValidatorParametersDto> parametersCaptor =
+                ArgumentCaptor.forClass(PasswordValidatorParametersDto.class);
+        verify(settingsRepository).savePasswordValidationParameters(parametersCaptor.capture(), eq("admin"));
+        assertEquals(storedParameters, parametersCaptor.getValue());
+    }
+
+    @Test
+    void rejectsPasswordValidatorSettingsWithCharactersOutsideTheirUnicodeCategory() throws Exception {
+        String adminToken = login("admin");
+
+        mockMvc.perform(put("/auth/settings/password-validation-parameters")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "minimum_password_length": 12,
+                                  "maximum_password_length": 72,
+                                  "minimum_lowercase_characters": 2,
+                                  "minimum_uppercase_characters": 2,
+                                  "minimum_numeric_characters": 2,
+                                  "minimum_special_characters": 2,
+                                  "lower_case_characters": "abcdefghijklmno",
+                                  "upper_case_characters": "abc",
+                                  "digits_characters": "0123456789",
+                                  "symbols_characters": "!@#$%^&*()"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        verify(settingsRepository, never()).savePasswordValidationParameters(any(), eq("admin"));
+    }
+
     @Configuration
     @EnableWebMvc
     @Import({AuthSecurityConfiguration.class, AuthController.class, UserManagementController.class,
-            PasswordController.class, AuthenticationService.class, UserAccountService.class,
+            PasswordController.class, SettingsController.class, AuthenticationService.class,
+            SettingsService.class, PasswordValidatorSettingsValidator.class, PassayPasswordValidator.class,
+            UserAccountService.class,
             AuthenticationExceptionHandler.class})
     static class TestConfiguration {
 
@@ -186,10 +268,22 @@ class AuthSecurityIntegrationTest {
 
         @Bean
         SettingsRepository settingsRepository() {
-            SettingsRepository settingsRepository = mock(SettingsRepository.class);
-            when(settingsRepository.getArgon2Settings()).thenReturn(argon2Settings());
-            return settingsRepository;
+            return mock(SettingsRepository.class);
         }
+    }
+
+    private static PasswordValidatorParametersDto passwordValidatorParameters() {
+        return new PasswordValidatorParametersDto()
+                .minimumPasswordLength(12)
+                .maximumPasswordLength(72)
+                .minimumLowercaseCharacters(2)
+                .minimumUppercaseCharacters(2)
+                .minimumNumericCharacters(2)
+                .minimumSpecialCharacters(2)
+                .lowerCaseCharacters("abcdefghijklmno")
+                .upperCaseCharacters("ABCDEFGHIJKLMNO")
+                .digitsCharacters("0123456789")
+                .symbolsCharacters("!@#$%^&*()");
     }
 
     private String login(String username) throws Exception {

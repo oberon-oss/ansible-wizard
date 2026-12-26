@@ -1,5 +1,6 @@
 package eu.oberon.oss.app.aw.auth.repository;
 
+import eu.oberon.oss.app.aw.auth.config.PasswordValidatorParameters;
 import generated.eu.oberon.oss.app.aw.auth.model.Argon2SettingsDto;
 import generated.eu.oberon.oss.app.aw.auth.model.PasswordValidatorParametersDto;
 import org.junit.jupiter.api.AfterEach;
@@ -48,6 +49,7 @@ class SettingsRepositoryTest {
     void retrievesArgon2AndPasswordValidationSettings() {
         Argon2SettingsDto argon2Settings = repository.getArgon2Settings();
         PasswordValidatorParametersDto passwordParameters = repository.getPasswordValidationParameters();
+        PasswordValidatorParameters validatorParameters = new PasswordValidatorParameters(repository);
 
         assertEquals(Argon2SettingsDto.Argon2TypeEnum.ARGON2ID, argon2Settings.getArgon2Type());
         assertEquals(Argon2SettingsDto.Argon2VersionEnum.V1_3, argon2Settings.getArgon2Version());
@@ -63,6 +65,16 @@ class SettingsRepositoryTest {
         assertEquals(1, passwordParameters.getMinimumUppercaseCharacters());
         assertEquals(1, passwordParameters.getMinimumNumericCharacters());
         assertEquals(1, passwordParameters.getMinimumSpecialCharacters());
+        assertEquals(1, validatorParameters.getMinUpperCaseLetters());
+        assertEquals(1, validatorParameters.getMinLowerCaseLetters());
+        assertEquals(1, validatorParameters.getMinDigits());
+        assertEquals(1, validatorParameters.getMinSymbols());
+        assertEquals(8, validatorParameters.getMinPasswordLength());
+        assertEquals(100, validatorParameters.getMaxPasswordLength());
+        assertEquals("abcdefghijklmnopqrstuvwxyz", validatorParameters.getLowerCaseCharacters());
+        assertEquals("ABCDEFGHIJKLMNOPQRSTUVWXYZ", validatorParameters.getUpperCaseCharacters());
+        assertEquals("012345678", validatorParameters.getDigitsCharacters());
+        assertEquals("!#$%&*+,-./:;<=>?^_~", validatorParameters.getSymbolsCharacters());
     }
 
     @Test
@@ -82,13 +94,28 @@ class SettingsRepositoryTest {
                 .minimumLowercaseCharacters(2)
                 .minimumUppercaseCharacters(2)
                 .minimumNumericCharacters(2)
-                .minimumSpecialCharacters(2);
+                .minimumSpecialCharacters(2)
+                .lowerCaseCharacters("abcdefghijklmno")
+                .upperCaseCharacters("ABCDEFGHIJKLMNO")
+                .digitsCharacters("0123456789")
+                .symbolsCharacters("!@#$%^&*()");
 
         repository.updateArgon2Settings(argon2Settings, "auth-admin");
         repository.savePasswordValidationParameters(passwordParameters, "auth-admin");
+        PasswordValidatorParameters updatedValidatorParameters = new PasswordValidatorParameters(repository);
 
         assertEquals(argon2Settings, repository.getArgon2Settings());
         assertEquals(passwordParameters, repository.getPasswordValidationParameters());
+        assertEquals(12, updatedValidatorParameters.getMinPasswordLength());
+        assertEquals(72, updatedValidatorParameters.getMaxPasswordLength());
+        assertEquals(2, updatedValidatorParameters.getMinLowerCaseLetters());
+        assertEquals(2, updatedValidatorParameters.getMinUpperCaseLetters());
+        assertEquals(2, updatedValidatorParameters.getMinDigits());
+        assertEquals(2, updatedValidatorParameters.getMinSymbols());
+        assertEquals("abcdefghijklmno", updatedValidatorParameters.getLowerCaseCharacters());
+        assertEquals("ABCDEFGHIJKLMNO", updatedValidatorParameters.getUpperCaseCharacters());
+        assertEquals("0123456789", updatedValidatorParameters.getDigitsCharacters());
+        assertEquals("!@#$%^&*()", updatedValidatorParameters.getSymbolsCharacters());
         assertEquals("UTF-16LE", repository.getArgon2Settings().getArgon2CharacterSet());
         assertEquals(2L, jdbcTemplate.queryForObject(
                 "SELECT version FROM auth_security_settings WHERE id = 1", Long.class));
@@ -96,7 +123,7 @@ class SettingsRepositoryTest {
                 "SELECT updated_by FROM auth_security_settings WHERE id = 1", String.class));
         assertEquals("UTF-16LE", jdbcTemplate.queryForObject(
                 "SELECT argon2_character_set FROM auth_security_settings WHERE id = 1", String.class));
-        assertEquals("abcdefghijklmnopqrstuvwxyz", jdbcTemplate.queryForObject(
+        assertEquals("abcdefghijklmno", jdbcTemplate.queryForObject(
                 "SELECT lower_case_characters FROM auth_security_settings WHERE id = 1", String.class));
     }
 }

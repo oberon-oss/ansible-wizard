@@ -11,10 +11,17 @@ import java.util.Objects;
 @Repository
 public class SettingsRepository {
 
+    public record PasswordValidatorSettings(int minUpperCaseLetters, int minLowerCaseLetters, int minDigits,
+                                            int minSymbols, int minPasswordLength, int maxPasswordLength,
+                                            String lowerCaseCharacters, String upperCaseCharacters,
+                                            String digitsCharacters, String symbolsCharacters) {
+    }
+
     private static final String SETTINGS_SELECT = "SELECT argon2_type, argon2_version, argon2_iterations, " +
             "argon2_memory_limit, argon2_parallelism, argon2_salt_length, argon2_hash_length, argon2_character_set, " +
             "min_upper_case_letters, min_lower_case_letters, min_digits, min_symbols, " +
-            "min_password_length, max_password_length FROM auth_security_settings WHERE id = 1";
+            "min_password_length, max_password_length, lower_case_characters, upper_case_characters, " +
+            "digits_characters, symbols_characters FROM auth_security_settings WHERE id = 1";
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -52,7 +59,26 @@ public class SettingsRepository {
                         .minimumLowercaseCharacters(resultSet.getInt("min_lower_case_letters"))
                         .minimumUppercaseCharacters(resultSet.getInt("min_upper_case_letters"))
                         .minimumNumericCharacters(resultSet.getInt("min_digits"))
-                        .minimumSpecialCharacters(resultSet.getInt("min_symbols")));
+                        .minimumSpecialCharacters(resultSet.getInt("min_symbols"))
+                        .lowerCaseCharacters(resultSet.getString("lower_case_characters"))
+                        .upperCaseCharacters(resultSet.getString("upper_case_characters"))
+                        .digitsCharacters(resultSet.getString("digits_characters"))
+                        .symbolsCharacters(resultSet.getString("symbols_characters")));
+    }
+
+    public PasswordValidatorSettings getPasswordValidatorSettings() {
+        return jdbcTemplate.queryForObject(SETTINGS_SELECT,
+                (resultSet, _) -> new PasswordValidatorSettings(
+                        resultSet.getInt("min_upper_case_letters"),
+                        resultSet.getInt("min_lower_case_letters"),
+                        resultSet.getInt("min_digits"),
+                        resultSet.getInt("min_symbols"),
+                        resultSet.getInt("min_password_length"),
+                        resultSet.getInt("max_password_length"),
+                        resultSet.getString("lower_case_characters"),
+                        resultSet.getString("upper_case_characters"),
+                        resultSet.getString("digits_characters"),
+                        resultSet.getString("symbols_characters")));
     }
 
     public void updateArgon2Settings(Argon2SettingsDto settings, String updatedBy) {
@@ -70,10 +96,13 @@ public class SettingsRepository {
         int updatedRows = jdbcTemplate.update("UPDATE auth_security_settings SET " +
                         "min_password_length = ?, max_password_length = ?, min_lower_case_letters = ?, " +
                         "min_upper_case_letters = ?, min_digits = ?, min_symbols = ?, " +
+                        "lower_case_characters = ?, upper_case_characters = ?, digits_characters = ?, symbols_characters = ?, " +
                         "version = version + 1, updated_at = CURRENT_TIMESTAMP, updated_by = ? WHERE id = 1",
                 parameters.getMinimumPasswordLength(), parameters.getMaximumPasswordLength(),
                 parameters.getMinimumLowercaseCharacters(), parameters.getMinimumUppercaseCharacters(),
-                parameters.getMinimumNumericCharacters(), parameters.getMinimumSpecialCharacters(), updatedBy);
+                parameters.getMinimumNumericCharacters(), parameters.getMinimumSpecialCharacters(),
+                parameters.getLowerCaseCharacters(), parameters.getUpperCaseCharacters(),
+                parameters.getDigitsCharacters(), parameters.getSymbolsCharacters(), updatedBy);
         requireSingletonRowUpdated(updatedRows);
     }
 

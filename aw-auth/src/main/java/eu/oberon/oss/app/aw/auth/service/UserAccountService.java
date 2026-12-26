@@ -1,5 +1,6 @@
 package eu.oberon.oss.app.aw.auth.service;
 
+import eu.oberon.oss.app.aw.auth.PassayPasswordValidator;
 import eu.oberon.oss.app.aw.auth.model.AuthUser;
 import eu.oberon.oss.app.aw.auth.repository.AuthUserRepository;
 import org.springframework.dao.DuplicateKeyException;
@@ -10,7 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -23,15 +23,15 @@ public class UserAccountService {
 
     private static final Set<String> SUPPORTED_ROLES = Set.of(USER_ROLE, USER_ADMIN_ROLE);
     private static final Pattern USERNAME = Pattern.compile("[A-Za-z0-9._-]{3,64}");
-    private static final int MIN_PASSWORD_LENGTH = 12;
-    private static final int MAX_PASSWORD_BYTES = 72;
-
     private final AuthUserRepository authUserRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PassayPasswordValidator passwordValidator;
 
-    public UserAccountService(AuthUserRepository authUserRepository, PasswordEncoder passwordEncoder) {
+    public UserAccountService(AuthUserRepository authUserRepository, PasswordEncoder passwordEncoder,
+                              PassayPasswordValidator passwordValidator) {
         this.authUserRepository = authUserRepository;
         this.passwordEncoder = passwordEncoder;
+        this.passwordValidator = passwordValidator;
     }
 
     @Transactional(readOnly = true)
@@ -42,7 +42,7 @@ public class UserAccountService {
     @Transactional
     public UserResponse createUser(String username, String password, List<String> roles) {
         validateUsername(username);
-        validatePassword(password);
+        passwordValidator.validate(password);
         List<String> assignedRoles = roles == null ? List.of(USER_ROLE) : validateRoles(roles);
         try {
             authUserRepository.createUser(username, passwordEncoder.encode(password), true, true,
@@ -62,7 +62,7 @@ public class UserAccountService {
         }
         List<String> assignedRoles = roles == null ? user.roles() : validateRoles(roles);
         if (password != null) {
-            validatePassword(password);
+            passwordValidator.validate(password);
         }
         boolean updatedEnabled = enabled == null ? user.enabled() : enabled;
         boolean retainsAdminRole = updatedEnabled && assignedRoles.contains(USER_ADMIN_ROLE);
@@ -107,7 +107,7 @@ public class UserAccountService {
                 || !passwordEncoder.matches(currentPassword, user.passwordHash())) {
             throw new BadCredentialsException("Invalid username or password");
         }
-        validatePassword(newPassword);
+        passwordValidator.validate(newPassword);
         if (passwordEncoder.matches(newPassword, user.passwordHash())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "New password must differ from current password");
         }
@@ -134,13 +134,6 @@ public class UserAccountService {
         }
     }
 
-    private static void validatePassword(String password) {
-        if (password == null || password.length() < MIN_PASSWORD_LENGTH
-                || password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Password must be at least 12 characters and no more than 72 UTF-8 bytes");
-        }
-    }
 
     private static UserResponse toResponse(AuthUser user) {
         return new UserResponse(user.username(), user.enabled(), user.mustChangePassword(), user.roles());

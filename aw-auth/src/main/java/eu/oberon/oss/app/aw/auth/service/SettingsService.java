@@ -13,9 +13,12 @@ import java.util.Objects;
 public class SettingsService {
 
     private final SettingsRepository settingsRepository;
+    private final PasswordValidatorSettingsValidator passwordValidatorSettingsValidator;
 
-    public SettingsService(SettingsRepository settingsRepository) {
+    public SettingsService(SettingsRepository settingsRepository,
+                           PasswordValidatorSettingsValidator passwordValidatorSettingsValidator) {
         this.settingsRepository = settingsRepository;
+        this.passwordValidatorSettingsValidator = passwordValidatorSettingsValidator;
     }
 
     public ResponseEntity<Argon2SettingsDto> getArgon2Settings() {
@@ -27,6 +30,7 @@ public class SettingsService {
     }
 
     public ResponseEntity<Void> savePasswordValidationParameters(PasswordValidatorParametersDto passwordValidatorParametersDto) {
+        passwordValidatorSettingsValidator.validate(passwordValidatorParametersDto);
         settingsRepository.savePasswordValidationParameters(passwordValidatorParametersDto, currentUsername());
         return ResponseEntity.noContent().build();
     }
