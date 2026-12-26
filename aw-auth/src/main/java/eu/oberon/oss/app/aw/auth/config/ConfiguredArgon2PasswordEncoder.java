@@ -136,7 +136,7 @@ public class ConfiguredArgon2PasswordEncoder implements PasswordEncoder {
     }
 
     private static int argon2Type(Argon2SettingsDto settings) {
-        return switch (settings.getArgon2Type()) {
+        return switch (Objects.requireNonNull(settings.getArgon2Type())) {
             case ARGON2D -> Argon2Parameters.ARGON2_d;
             case ARGON2I -> Argon2Parameters.ARGON2_i;
             case ARGON2ID -> Argon2Parameters.ARGON2_id;
@@ -144,7 +144,7 @@ public class ConfiguredArgon2PasswordEncoder implements PasswordEncoder {
     }
 
     private static int argon2Version(Argon2SettingsDto settings) {
-        return switch (settings.getArgon2Version()) {
+        return switch (Objects.requireNonNull(settings.getArgon2Version())) {
             case V1_0 -> Argon2Parameters.ARGON2_VERSION_10;
             case V1_3 -> Argon2Parameters.ARGON2_VERSION_13;
         };

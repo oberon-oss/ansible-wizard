@@ -6,6 +6,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.nio.charset.Charset;
+import java.util.Objects;
 
 @Repository
 public class SettingsRepository {
@@ -77,7 +78,7 @@ public class SettingsRepository {
     }
 
     private static int argon2TypeValue(Argon2SettingsDto settings) {
-        return switch (settings.getArgon2Type()) {
+        return switch (Objects.requireNonNull(settings.getArgon2Type())) {
             case ARGON2D -> 0;
             case ARGON2I -> 1;
             case ARGON2ID -> 2;
@@ -85,7 +86,7 @@ public class SettingsRepository {
     }
 
     private static int argon2VersionValue(Argon2SettingsDto settings) {
-        return switch (settings.getArgon2Version()) {
+        return switch (Objects.requireNonNull(settings.getArgon2Version())) {
             case V1_0 -> 16;
             case V1_3 -> 19;
         };
