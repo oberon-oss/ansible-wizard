@@ -25,9 +25,9 @@ With the default Docker Compose configuration, the proxy is available on port `8
 | Auth Swagger UI | [http://localhost:8080/ansible-wizard/auth/swagger-ui.html](http://localhost:8080/ansible-wizard/auth/swagger-ui.html) | Browser-based testing for login, password, user, and role endpoints. |
 | PostgreSQL | `localhost:5432` | Database connection, bound to localhost. |
 
-The GUI currently has no pages, but its servlet context is configured at `/ansible-wizard`. The backend and authentication addresses are proxy route prefixes; the API keeps its `/api/v1/` path, while the auth proxy strips only `/ansible-wizard` before forwarding. Set `PROXY_PORT` or `POSTGRES_PORT` to change the corresponding host port.
+The GUI provides a Thymeleaf sign-in page at `/ansible-wizard/`. It completes the forced first-login password change and stores the replacement access token in the server-side session. The GUI calls the auth service directly inside Compose; when running it independently, `AUTH_SERVICE_URL` defaults to the local proxy base URL. The backend and authentication addresses are proxy route prefixes; the API keeps its `/api/v1/` path, while the auth proxy strips only `/ansible-wizard` before forwarding. Set `PROXY_PORT` or `POSTGRES_PORT` to change the corresponding host port.
 
-The auth Swagger UI uses the OpenAPI 3.1.0 contract at `aw-auth/src/main/resources/static/auth/openapi/aw-auth.yaml`. Log in through `POST /auth/login`, then use **Authorize** with the returned `accessToken` to test protected endpoints. The bootstrap account's first token is restricted to password change; change the password and log in again before trying user-management operations.
+The auth Swagger UI uses the OpenAPI 3.1.0 contract at `aw-auth/src/main/resources/static/auth/openapi/aw-auth.yaml`. Log in through `POST /auth/login`, then use **Authorize** with the returned `accessToken` to test protected endpoints. The bootstrap account's first token is restricted to password change; after changing the password, use the new `accessToken` from that response for further requests.
 
 ## Authentication
 
@@ -41,7 +41,7 @@ Only accounts with the `user-admin` role can call the account-management routes.
 
 Users change their own password through `PUT /ansible-wizard/auth/password` with a bearer token and `currentPassword`/`newPassword` headers. A login response includes `passwordChangeRequired`; while it is true, the issued token has no roles and can only access the password-change endpoint, including at the REST backend.
 
-Use HTTPS in deployments, and configure proxies and application logs to redact credentials in request bodies and password headers (`password`, `currentPassword`, and `newPassword`); the `password` header is used for login, account creation, and reset. Access tokens last 900 seconds by default; role changes, account disablement, and password resets do not invalidate tokens that have already been issued, so those tokens may remain usable until expiration.
+Use HTTPS in deployments and set `SESSION_COOKIE_SECURE=true` for the GUI so its session cookie is sent only over HTTPS. Configure proxies and application logs to redact credentials in request bodies and password headers (`password`, `currentPassword`, and `newPassword`); the `password` header is used for login, account creation, and reset. Access tokens last 900 seconds by default; role changes, account disablement, and password resets do not invalidate tokens that have already been issued, so those tokens may remain usable until expiration.
 
 ## Modules
 

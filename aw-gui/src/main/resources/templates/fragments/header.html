@@ -1,0 +1,37 @@
+<header class="app-header" th:fragment="appHeader(headerUsername, csrfToken, applicationVersion)"
+        xmlns:th="http://www.thymeleaf.org">
+    <div class="header-spacer" aria-hidden="true"></div>
+    <a class="app-brand" th:href="@{/}">
+        <span>Ansible Wizard</span>
+        <span class="app-version" th:text="|V${applicationVersion}|">V0.0.1-SNAPSHOT</span>
+    </a>
+    <div class="account-area">
+        <details class="user-menu" th:if="${headerUsername != null}">
+            <summary th:text="${headerUsername}">username</summary>
+            <div class="user-menu-dropdown">
+                <a class="change-password-menu-item" th:href="@{/password-change}">Change password</a>
+                <button class="logout-menu-item" type="button" data-open-logout>
+                    <span>Logout</span>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                        <path d="M10 17l5-5-5-5M15 12H3m9-7h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7"></path>
+                    </svg>
+                </button>
+            </div>
+        </details>
+        <a class="login-link" th:unless="${headerUsername != null}" th:href="@{/login}">Login</a>
+    </div>
+    <dialog class="logout-dialog" id="logout-confirmation"
+            aria-labelledby="logout-dialog-title" th:if="${headerUsername != null}">
+        <h2 id="logout-dialog-title">Confirm logout</h2>
+        <p>Are you sure you want to log out?</p>
+        <div class="dialog-actions">
+            <form method="dialog">
+                <button class="secondary" type="submit">Cancel</button>
+            </form>
+            <form method="post" th:action="@{/logout}">
+                <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+                <button class="logout-confirm" type="submit">Logout</button>
+            </form>
+        </div>
+    </dialog>
+</header>

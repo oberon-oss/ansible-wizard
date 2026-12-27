@@ -48,6 +48,8 @@ services:
         restart: unless-stopped
         environment:
             SERVER_PORT: 8080
+            AUTH_SERVICE_URL: http://auth:8080
+            SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
             DB_HOST: postgres
             DB_PORT: 5432
             DB_TARGET_DATABASE: db_gui

@@ -13,6 +13,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Component
 public class PassayPasswordValidator {
@@ -37,17 +38,11 @@ public class PassayPasswordValidator {
     }
 
     private static ResponseStatusException invalidPassword() {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST,
+        return new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
                 "Password does not meet the configured password policy");
     }
 
-    private static final class PasswordPolicyRule implements Rule {
-
-        private final SettingsRepository.PasswordValidatorSettings settings;
-
-        private PasswordPolicyRule(SettingsRepository.PasswordValidatorSettings settings) {
-            this.settings = settings;
-        }
+    private record PasswordPolicyRule(SettingsRepository.PasswordValidatorSettings settings) implements Rule {
 
         @Override
         public RuleResult validate(PasswordData passwordData) {
@@ -57,8 +52,7 @@ public class PassayPasswordValidator {
             }
 
             int[] passwordCodePoints = password.codePoints().toArray();
-            if (passwordCodePoints.length < settings.minPasswordLength()
-                    || passwordCodePoints.length > settings.maxPasswordLength()) {
+            if (passwordCodePoints.length < settings.minPasswordLength() || passwordCodePoints.length > settings.maxPasswordLength()) {
                 return new RuleResult(false);
             }
 
@@ -87,7 +81,7 @@ public class PassayPasswordValidator {
         }
 
         private static Set<Integer> codePointSet(String characters) {
-            return characters.codePoints().boxed().collect(java.util.stream.Collectors.toSet());
+            return characters.codePoints().boxed().collect(Collectors.toSet());
         }
 
         private static long count(int[] codePoints, Set<Integer> characters) {

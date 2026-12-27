@@ -144,7 +144,16 @@ class AuthSecurityIntegrationTest {
     }
 
     @Test
-    void forcedPasswordChangeTokenHasNoRolesAndCanOnlyChangePassword() throws Exception {
+    void forcedPasswordChangeTokenCanReadPasswordPolicyAndOnlyChangePassword() throws Exception {
+        when(settingsRepository.getPasswordValidationParameters()).thenReturn(passwordValidatorParameters());
+        AuthUser[] forcedUser = {user("forced", true, List.of("user-admin"))};
+        when(authUserRepository.findByUsername("forced")).thenAnswer(invocation -> Optional.of(forcedUser[0]));
+        doAnswer(invocation -> {
+            forcedUser[0] = new AuthUser(1, "forced", invocation.getArgument(1), true, false,
+                    List.of("user-admin"));
+            return null;
+        }).when(authUserRepository).updatePassword(eq(1L), anyString(), eq(false));
+
         String token = mockMvc.perform(post("/auth/login")
                         .header("username", "forced")
                         .header("password", PASSWORD))
@@ -155,11 +164,34 @@ class AuthSecurityIntegrationTest {
 
         mockMvc.perform(get("/auth/users").header("Authorization", "Bearer " + accessToken))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(get("/auth/settings/password-validation-parameters")
+                        .header("Authorization", "Bearer " + accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.minimum_password_length").value(12))
+                .andExpect(jsonPath("$.maximum_password_length").value(72))
+                .andExpect(jsonPath("$.minimum_lowercase_characters").value(2))
+                .andExpect(jsonPath("$.minimum_uppercase_characters").value(2))
+                .andExpect(jsonPath("$.minimum_numeric_characters").value(2))
+                .andExpect(jsonPath("$.minimum_special_characters").value(2));
         mockMvc.perform(put("/auth/password")
                         .header("Authorization", "Bearer " + accessToken)
                         .header("currentPassword", PASSWORD)
+                        .header("newPassword", "WAMozart5691"))
+                .andExpect(status().isUnprocessableEntity());
+        String passwordChangeResponse = mockMvc.perform(put("/auth/password")
+                        .header("Authorization", "Bearer " + accessToken)
+                        .header("currentPassword", PASSWORD)
                         .header("newPassword", "A-longer-new-password1!"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.passwordChangeRequired").value(false))
+                .andReturn().getResponse().getContentAsString();
+        String newAccessToken = com.jayway.jsonpath.JsonPath.read(passwordChangeResponse, "$.accessToken");
+        mockMvc.perform(get("/auth/users").header("Authorization", "Bearer " + newAccessToken))
                 .andExpect(status().isOk());
+        mockMvc.perform(get("/auth/users").header("Authorization", "Bearer " + accessToken))
+                .andExpect(status().isForbidden());
     }
 
     @Test

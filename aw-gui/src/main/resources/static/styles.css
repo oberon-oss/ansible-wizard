@@ -1,0 +1,342 @@
+:root {
+    color-scheme: light;
+    font-family: system-ui, sans-serif;
+    color: #172033;
+    background: #f2f5fa;
+}
+
+body {
+    min-height: 100vh;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.app-header {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    width: 100%;
+    min-height: 4.25rem;
+    padding: 0.75rem clamp(1rem, 4vw, 3rem);
+    color: white;
+    background: #172033;
+    box-shadow: 0 0.15rem 0.6rem #17203333;
+}
+
+.app-brand {
+    display: flex;
+    align-items: baseline;
+    gap: 0.65rem;
+    color: white;
+    font-size: 1.15rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.app-version {
+    color: #b8c5dc;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.account-area {
+    justify-self: end;
+}
+
+.account-area a,
+.user-menu summary {
+    color: white;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.user-menu {
+    position: relative;
+}
+
+.user-menu summary {
+    cursor: pointer;
+    list-style: none;
+}
+
+.user-menu summary::-webkit-details-marker {
+    display: none;
+}
+
+.user-menu summary::after {
+    display: inline-block;
+    margin-left: 0.5rem;
+    content: "▾";
+}
+
+.user-menu-dropdown {
+    position: absolute;
+    z-index: 2;
+    top: calc(100% + 0.85rem);
+    right: 0;
+    min-width: 9rem;
+    padding: 0.35rem;
+    border-radius: 0.4rem;
+    background: white;
+    box-shadow: 0 0.5rem 1.5rem #17203333;
+}
+
+.logout-menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin: 0;
+    padding: 0.65rem 0.75rem;
+    color: #172033;
+    background: transparent;
+    text-align: left;
+}
+
+.account-area .change-password-menu-item {
+    display: block;
+    padding: 0.65rem 0.75rem;
+    color: #172033;
+    text-decoration: none;
+}
+
+.change-password-menu-item:hover,
+.logout-menu-item:hover {
+    background: #f2f5fa;
+}
+
+.logout-menu-item svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-left: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.card {
+    box-sizing: border-box;
+    width: min(100% - 2rem, 28rem);
+    padding: 2rem;
+    border-radius: 0.75rem;
+    background: white;
+    box-shadow: 0 0.5rem 2rem #1720331a;
+    margin: auto;
+}
+
+h1 {
+    margin-top: 0;
+}
+
+form {
+    display: grid;
+    gap: 0.75rem;
+}
+
+label {
+    font-weight: 600;
+}
+
+input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.7rem;
+    border: 1px solid #aeb8c8;
+    border-radius: 0.35rem;
+    font: inherit;
+}
+
+.password-input-wrapper {
+    position: relative;
+}
+
+.password-input-wrapper input {
+    padding-right: 3rem;
+}
+
+.password-visibility-toggle {
+    position: absolute;
+    top: 50%;
+    right: 0.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin: 0;
+    padding: 0.4rem;
+    transform: translateY(-50%);
+    color: #4c5870;
+    background: transparent;
+}
+
+.password-visibility-toggle:hover {
+    background: #f2f5fa;
+}
+
+.password-visibility-toggle:focus-visible {
+    outline: 2px solid #2455a5;
+    outline-offset: 1px;
+}
+
+.password-visibility-toggle svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+button {
+    margin-top: 0.5rem;
+    padding: 0.75rem;
+    border: 0;
+    border-radius: 0.35rem;
+    color: white;
+    background: #2455a5;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+button:disabled {
+    background: #8b95a5;
+    cursor: not-allowed;
+}
+
+.secondary {
+    color: #172033;
+    background: #e4e9f1;
+}
+
+.secondary-form {
+    margin-top: 0.5rem;
+}
+
+.password-change-secondary-action {
+    margin-top: 0.75rem;
+}
+
+.password-change-secondary-action button {
+    width: 100%;
+    margin-top: 0;
+}
+
+.password-change-cancel {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.75rem;
+    border-radius: 0.35rem;
+    color: #172033;
+    background: #e4e9f1;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+}
+
+.hint {
+    color: #4c5870;
+    line-height: 1.5;
+}
+
+.policy {
+    margin: 1.25rem 0;
+    padding: 1rem;
+    border-radius: 0.35rem;
+    background: #f2f5fa;
+}
+
+.policy h2 {
+    margin-top: 0;
+    font-size: 1.1rem;
+}
+
+.policy ul {
+    margin-bottom: 0;
+    padding-left: 1.25rem;
+}
+
+.password-requirement {
+    margin: 0.4rem 0;
+}
+
+.requirement-indicator {
+    display: inline-block;
+    width: 1.5rem;
+    color: #b42318;
+    font-weight: 700;
+}
+
+.requirement-indicator.met {
+    color: #187a3d;
+}
+
+.password-mismatch {
+    margin: -0.5rem 0 1rem;
+    color: #b42318;
+    font-weight: 700;
+}
+
+.message {
+    margin: 1rem 0;
+    padding: 0.75rem;
+    border-radius: 0.35rem;
+}
+
+.logout-dialog {
+    width: min(100% - 2rem, 26rem);
+    padding: 1.5rem;
+    border: 0;
+    border-radius: 0.75rem;
+    color: #172033;
+    box-shadow: 0 1rem 3rem #17203355;
+}
+
+.logout-dialog::backdrop {
+    background: #17203388;
+}
+
+.logout-dialog h2 {
+    margin-top: 0;
+}
+
+.dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+}
+
+.dialog-actions form {
+    display: contents;
+}
+
+.dialog-actions button {
+    min-width: 6rem;
+}
+
+.logout-confirm {
+    background: #b42318;
+}
+
+.error {
+    color: #7d1717;
+    background: #ffeded;
+}
+
+button:focus-visible,
+input:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+    outline: 3px solid #75a5f4;
+    outline-offset: 2px;
+}

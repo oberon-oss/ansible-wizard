@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Home | Ansible Wizard</title>
+    <link rel="stylesheet" th:href="@{/styles.css}">
+    <script th:src="@{/header.js}" defer></script>
+</head>
+<body>
+<header th:replace="~{fragments/header :: appHeader(${headerUsername}, ${csrfToken}, ${applicationVersion})}"></header>
+<main class="card">
+    <h1>Welcome</h1>
+    <p th:text="|Signed in as ${username}.|"></p>
+    <p class="hint">Your access token is kept in the server-side session and is not exposed in this page.</p>
+</main>
+</body>
+</html>

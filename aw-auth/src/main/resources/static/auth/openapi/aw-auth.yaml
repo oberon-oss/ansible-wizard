@@ -46,9 +46,15 @@ paths:
                 -   $ref: '#/components/parameters/NewPassword'
             responses:
                 200:
-                    description: Password changed.
+                    description: Password changed; a new access token is returned.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/TokenResponse'
                 400:
-                    description: Password does not meet the requirements or is unchanged.
+                    description: Request is invalid or the new password is unchanged.
+                422:
+                    description: Password does not meet the configured password policy.
                 401:
                     description: Missing or invalid authentication token, or current password is invalid.
     /auth/users:
@@ -97,6 +103,8 @@ paths:
                                 $ref: '#/components/schemas/UserResponse'
                 400:
                     description: Request is invalid.
+                422:
+                    description: Password does not meet the configured password policy.
                 409:
                     description: Username already exists.
                 401:
@@ -131,6 +139,8 @@ paths:
                                 $ref: '#/components/schemas/UserResponse'
                 400:
                     description: Request is invalid.
+                422:
+                    description: Password does not meet the configured password policy.
                 409:
                     description: Update would leave no enabled user-admin account.
                 401:

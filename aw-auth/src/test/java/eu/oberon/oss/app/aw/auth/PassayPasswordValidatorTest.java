@@ -31,6 +31,6 @@ class PassayPasswordValidatorTest {
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
                 () -> passwordValidator.validate("αA٢𝄞"));
 
-        assertEquals(400, exception.getStatusCode().value());
+        assertEquals(422, exception.getStatusCode().value());
     }
 }

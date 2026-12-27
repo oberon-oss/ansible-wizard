@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ansible Wizard</title>
+    <link rel="stylesheet" th:href="@{/styles.css}">
+</head>
+<body>
+<header th:replace="~{fragments/header :: appHeader(${headerUsername}, ${csrfToken}, ${applicationVersion})}"></header>
+<main class="card">
+    <h1>Welcome to Ansible Wizard</h1>
+    <p>Select Login in the header to sign in.</p>
+</main>
+</body>
+</html>

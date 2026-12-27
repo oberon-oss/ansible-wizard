@@ -29,6 +29,6 @@ INSERT INTO auth_security_settings (
     min_lower_case_letters, min_digits, min_symbols, min_password_length, max_password_length,
     lower_case_characters, upper_case_characters, digits_characters, symbols_characters
 ) VALUES (
-    1, 2, 19, 20, 1024, 8, 16, 48, 'UTF-8', 1, 1, 1, 1, 8, 100,
+    1, 2, 19, 20, 1024, 8, 16, 48, 'UTF-8', 1, 1, 1, 1, 8, 25,
     'abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '012345678', '!#$%&*+,-./:;<=>?^_~'
 );
