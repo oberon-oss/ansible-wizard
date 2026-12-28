@@ -89,7 +89,7 @@ public class LoginController {
                         HttpServletResponse response,
                         Model model) {
         HttpSession session = request.getSession(true);
-        if (!isValidCsrfToken(session, csrfToken)) {
+        if (isValidCsrfToken(session, csrfToken)) {
             response.setStatus(HttpStatus.FORBIDDEN.value());
             model.addAttribute(ERROR_ATTRIBUTE, "Your sign-in form expired. Please try again.");
             model.addAttribute(MODEL_USERNAME, safeUsername(username));
@@ -148,7 +148,7 @@ public class LoginController {
         if (!isAuthenticated(session)) {
             return "redirect:/login";
         }
-        if (!isValidCsrfToken(session, csrfToken)) {
+        if (isValidCsrfToken(session, csrfToken)) {
             response.setStatus(HttpStatus.FORBIDDEN.value());
             model.addAttribute(ERROR_ATTRIBUTE, "Your password-change form expired. Please try again.");
             return preparePasswordChange(session, model);
@@ -193,7 +193,7 @@ public class LoginController {
         if (session == null) {
             return redirectToWelcome(request);
         }
-        if (!isValidCsrfToken(session, csrfToken)) {
+        if (isValidCsrfToken(session, csrfToken)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         session.invalidate();
@@ -278,8 +278,8 @@ public class LoginController {
 
     private static boolean isValidCsrfToken(HttpSession session, String providedToken) {
         Object expectedToken = session.getAttribute(CSRF_TOKEN);
-        return expectedToken instanceof String expected && providedToken != null
-                && MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
+        return !(expectedToken instanceof String expected) || providedToken == null
+                || !MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
                 providedToken.getBytes(StandardCharsets.UTF_8));
     }
 
