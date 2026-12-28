@@ -106,7 +106,7 @@ public class LoginController {
 
         try {
             TokenResponse token = authApiClient.login(username, password);
-            if (!isValidToken(token)) {
+            if (isValidToken(token)) {
                 model.addAttribute(ERROR_ATTRIBUTE, "The authentication service returned an invalid response.");
                 model.addAttribute(MODEL_USERNAME, safeUsername(username));
                 model.addAttribute(CSRF_TOKEN, csrfToken(session));
@@ -168,7 +168,7 @@ public class LoginController {
         try {
             String accessToken = (String) session.getAttribute(ACCESS_TOKEN);
             TokenResponse token = authApiClient.changePassword(accessToken, currentPassword, newPassword);
-            if (!isValidToken(token) || token.passwordChangeRequired()) {
+            if (isValidToken(token) || token.passwordChangeRequired()) {
                 model.addAttribute(ERROR_ATTRIBUTE, "The password was changed, but a new sign-in token was not returned. Sign in with your new password.");
                 session.invalidate();
                 return "redirect:/login?changed=true";
@@ -251,8 +251,8 @@ public class LoginController {
     }
 
     private static boolean isValidToken(TokenResponse token) {
-        return token != null && token.accessToken() != null && !token.accessToken().isBlank()
-                && "Bearer".equals(token.tokenType()) && token.expiresIn() > 0;
+        return token == null || token.accessToken() == null || token.accessToken().isBlank()
+                || !"Bearer".equals(token.tokenType()) || token.expiresIn() <= 0;
     }
 
     private static String loginError(int status) {
