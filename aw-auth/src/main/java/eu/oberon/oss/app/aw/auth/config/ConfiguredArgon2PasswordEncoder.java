@@ -1,14 +1,14 @@
 package eu.oberon.oss.app.aw.auth.config;
 
+import generated.eu.oberon.oss.app.aw.auth.model.Argon2SettingsDto;
 import org.bouncycastle.crypto.generators.Argon2BytesGenerator;
 import org.bouncycastle.crypto.params.Argon2Parameters;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import generated.eu.oberon.oss.app.aw.auth.model.Argon2SettingsDto;
 
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
-import java.nio.charset.Charset;
 import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;

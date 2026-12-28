@@ -1,10 +1,6 @@
 package eu.oberon.oss.app.aw.repository;
 
-import eu.oberon.oss.app.aw.entity.AuditedEntityTestFixture;
-import eu.oberon.oss.app.aw.entity.BaseEntity;
-import eu.oberon.oss.app.aw.entity.BaseEntityTestFixture;
-import eu.oberon.oss.app.aw.entity.VersionedAuditedEntityTestFixture;
-import eu.oberon.oss.app.aw.entity.VersionedEntityTestFixture;
+import eu.oberon.oss.app.aw.entity.*;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
@@ -13,10 +9,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
 class CommonRepositoryTest {

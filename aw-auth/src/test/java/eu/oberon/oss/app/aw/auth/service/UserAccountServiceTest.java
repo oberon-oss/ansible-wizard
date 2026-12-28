@@ -1,8 +1,10 @@
 package eu.oberon.oss.app.aw.auth.service;
 
-import eu.oberon.oss.app.aw.auth.model.AuthUser;
 import eu.oberon.oss.app.aw.auth.PassayPasswordValidator;
 import eu.oberon.oss.app.aw.auth.config.ConfiguredArgon2PasswordEncoder;
+import eu.oberon.oss.app.aw.auth.model.AuthUser;
+import eu.oberon.oss.app.aw.auth.model.AuthUserProfile;
+import eu.oberon.oss.app.aw.auth.repository.AuthUserProfileRepository;
 import eu.oberon.oss.app.aw.auth.repository.AuthUserRepository;
 import eu.oberon.oss.app.aw.auth.repository.SettingsRepository;
 import generated.eu.oberon.oss.app.aw.auth.model.Argon2SettingsDto;
@@ -15,13 +17,14 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.any;
 
 class UserAccountServiceTest {
 
     private final AuthUserRepository repository = mock(AuthUserRepository.class);
+    private final AuthUserProfileRepository profileRepository = mock(AuthUserProfileRepository.class);
     private final PasswordEncoder passwordEncoder = new ConfiguredArgon2PasswordEncoder(
             () -> new Argon2SettingsDto()
                     .argon2Type(Argon2SettingsDto.Argon2TypeEnum.ARGON2ID)
@@ -34,14 +37,15 @@ class UserAccountServiceTest {
                     .argon2CharacterSet("UTF-8"));
     private final SettingsRepository settingsRepository = mock(SettingsRepository.class);
     private final PassayPasswordValidator passwordValidator = new PassayPasswordValidator(settingsRepository);
-    private final UserAccountService userAccountService = new UserAccountService(repository, passwordEncoder,
-            passwordValidator);
+    private final UserAccountService userAccountService = new UserAccountService(repository, profileRepository,
+            passwordEncoder, passwordValidator);
 
     @BeforeEach
     void setUp() {
         when(settingsRepository.getPasswordValidatorSettings()).thenReturn(new SettingsRepository.PasswordValidatorSettings(
                 1, 1, 1, 1, 8, 100, "abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
                 "0123456789", "!#$%&*+,-./:;<=>?^_~"));
+        when(repository.createUser(anyString(), anyString(), eq(true), eq(true), anyList())).thenReturn(2L);
         when(repository.findByUsername(anyString())).thenAnswer(invocation -> {
             String username = invocation.getArgument(0);
             return switch (username) {
@@ -57,12 +61,29 @@ class UserAccountServiceTest {
     @Test
     void createsUsersWithDefaultRoleAndForcedInitialPasswordChange() {
         UserAccountService.UserResponse response = userAccountService.createUser(
-                "new-user", "Temporary-password1!", null);
+                "new-user", "Temporary-password1!", "Ada", "Lovelace", "ada@example.org", null);
 
         assertEquals("new-user", response.username());
         assertEquals(List.of("user"), response.roles());
         assertTrue(response.mustChangePassword());
+        assertEquals("Ada", response.firstName());
+        assertEquals("Lovelace", response.lastName());
+        assertEquals("ada@example.org", response.email());
         verify(repository).createUser(eq("new-user"), anyString(), eq(true), eq(true), eq(List.of("user")));
+        verify(profileRepository).createProfile(2L, new AuthUserProfile("Ada", "Lovelace", "ada@example.org"));
+    }
+
+    @Test
+    void requiresNonblankNamesAndAValidEmailBeforeCreatingAnAccount() {
+        assertEquals(400, assertThrows(ResponseStatusException.class,
+                () -> userAccountService.createUser("new-user", "Temporary-password1!", " ", "Lovelace",
+                        "ada@example.org", null)).getStatusCode().value());
+        assertEquals(400, assertThrows(ResponseStatusException.class,
+                () -> userAccountService.createUser("new-user", "Temporary-password1!", "Ada", "Lovelace",
+                        "not-an-email", null)).getStatusCode().value());
+
+        verify(repository, never()).createUser(anyString(), anyString(), eq(true), eq(true), anyList());
+        verify(profileRepository, never()).createProfile(eq(2L), any());
     }
 
     @Test
@@ -89,7 +110,8 @@ class UserAccountServiceTest {
         List<String> operator = List.of("operator");
         assertNotNull(operator);
         ResponseStatusException invalidRole = assertThrows(ResponseStatusException.class,
-                () -> userAccountService.createUser("new-user", "Temporary-password1!", operator));
+                () -> userAccountService.createUser("new-user", "Temporary-password1!", "Ada", "Lovelace",
+                        "ada@example.org", operator));
         assertEquals(400, invalidRole.getStatusCode().value());
     }
 

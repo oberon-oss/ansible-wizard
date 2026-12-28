@@ -4,7 +4,7 @@ info:
     description: REST API for Ansible Wizard.
     version: 1.0.0
 security:
-    -   bearerAuth: []
+    -   bearerAuth: [ ]
 tags:
     -   name: ansible-user
         description: Manage Ansible users

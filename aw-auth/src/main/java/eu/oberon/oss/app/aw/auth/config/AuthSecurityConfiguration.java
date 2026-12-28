@@ -130,6 +130,8 @@ public class AuthSecurityConfiguration {
                                 "/auth/openapi/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/auth/settings/password-validation-parameters").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/auth/password").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/auth/profile").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/auth/profile").authenticated()
                         .requestMatchers("/auth/users",
                                 "/auth/users/**",
                                 "/auth/roles",

@@ -1,20 +1,22 @@
 package eu.oberon.oss.app.aw.auth.controller;
 
+import eu.oberon.oss.app.aw.auth.PassayPasswordValidator;
 import eu.oberon.oss.app.aw.auth.config.AuthSecurityConfiguration;
 import eu.oberon.oss.app.aw.auth.config.ConfiguredArgon2PasswordEncoder;
-import eu.oberon.oss.app.aw.auth.PassayPasswordValidator;
 import eu.oberon.oss.app.aw.auth.model.AuthUser;
+import eu.oberon.oss.app.aw.auth.model.AuthUserProfile;
+import eu.oberon.oss.app.aw.auth.repository.AuthUserProfileRepository;
 import eu.oberon.oss.app.aw.auth.repository.AuthUserRepository;
 import eu.oberon.oss.app.aw.auth.repository.SettingsRepository;
 import eu.oberon.oss.app.aw.auth.service.AuthenticationService;
-import eu.oberon.oss.app.aw.auth.service.SettingsService;
 import eu.oberon.oss.app.aw.auth.service.PasswordValidatorSettingsValidator;
+import eu.oberon.oss.app.aw.auth.service.SettingsService;
 import eu.oberon.oss.app.aw.auth.service.UserAccountService;
 import generated.eu.oberon.oss.app.aw.auth.model.Argon2SettingsDto;
 import generated.eu.oberon.oss.app.aw.auth.model.PasswordValidatorParametersDto;
-import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -37,8 +39,8 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -59,6 +61,8 @@ class AuthSecurityIntegrationTest {
     @Autowired
     private AuthUserRepository authUserRepository;
     @Autowired
+    private AuthUserProfileRepository authUserProfileRepository;
+    @Autowired
     private SettingsRepository settingsRepository;
     private MockMvc mockMvc;
 
@@ -74,6 +78,7 @@ class AuthSecurityIntegrationTest {
     @BeforeEach
     void setUp() {
         reset(authUserRepository);
+        reset(authUserProfileRepository);
         reset(settingsRepository);
         when(settingsRepository.getArgon2Settings()).thenReturn(argon2Settings());
         when(settingsRepository.getPasswordValidatorSettings()).thenReturn(new SettingsRepository.PasswordValidatorSettings(
@@ -90,6 +95,8 @@ class AuthSecurityIntegrationTest {
             };
         });
         when(authUserRepository.findAll()).thenReturn(List.of());
+        when(authUserRepository.createUser(anyString(), anyString(), anyBoolean(), anyBoolean(), anyList()))
+                .thenReturn(2L);
         when(authUserRepository.findRoleNames()).thenReturn(List.of("user", "user-admin"));
         mockMvc = MockMvcBuilders.webAppContextSetup(context)
                 .apply(springSecurity())
@@ -141,6 +148,38 @@ class AuthSecurityIntegrationTest {
         mockMvc.perform(get("/auth/roles").header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0]").value("user"));
+    }
+
+    @Test
+    void usersCanCompleteTheirOwnProfileButForcedPasswordChangeTokensCannot() throws Exception {
+        AuthUserProfile profile = new AuthUserProfile("Ada", "Lovelace", "ada@example.org");
+        when(authUserProfileRepository.findByUserId(1L)).thenReturn(Optional.empty());
+        String userToken = login("bootstrap");
+
+        mockMvc.perform(get("/auth/profile").header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(put("/auth/profile")
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"firstName":"Ada","lastName":"Lovelace","email":"ada@example.org"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.firstName").value("Ada"))
+                .andExpect(jsonPath("$.lastName").value("Lovelace"))
+                .andExpect(jsonPath("$.email").value("ada@example.org"));
+        verify(authUserProfileRepository).saveProfile(1L, profile);
+
+        String forcedToken = login("forced");
+        mockMvc.perform(get("/auth/profile").header("Authorization", "Bearer " + forcedToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/auth/profile")
+                        .header("Authorization", "Bearer " + forcedToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"firstName":"Grace","lastName":"Hopper","email":"grace@example.org"}
+                                """))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -198,16 +237,22 @@ class AuthSecurityIntegrationTest {
     void createsAndResetsUserPasswordsThroughHeaders() throws Exception {
         String adminToken = login("admin");
         when(authUserRepository.findByUsername("created"))
-                .thenReturn(Optional.of(user("created", true, List.of("user"))));
+                .thenReturn(Optional.of(new AuthUser(2, "created", PASSWORD_HASH, true, true, List.of("user"))));
 
         mockMvc.perform(post("/auth/users")
                         .header("Authorization", "Bearer " + adminToken)
                         .header("username", "created")
                         .header("password", "Initial-password-123!")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"roles\":[\"user\"]}"))
-                .andExpect(status().isCreated());
+                        .content("{\"firstName\":\"Ada\",\"lastName\":\"Lovelace\","
+                                + "\"email\":\"ada@example.org\",\"roles\":[\"user\"]}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.firstName").value("Ada"))
+                .andExpect(jsonPath("$.lastName").value("Lovelace"))
+                .andExpect(jsonPath("$.email").value("ada@example.org"));
         verify(authUserRepository).createUser(eq("created"), anyString(), eq(true), eq(true), eq(List.of("user")));
+        verify(authUserProfileRepository).createProfile(2L,
+                new AuthUserProfile("Ada", "Lovelace", "ada@example.org"));
 
         mockMvc.perform(put("/auth/users/member")
                         .header("Authorization", "Bearer " + adminToken)
@@ -287,7 +332,7 @@ class AuthSecurityIntegrationTest {
     @Configuration
     @EnableWebMvc
     @Import({AuthSecurityConfiguration.class, AuthController.class, UserManagementController.class,
-            PasswordController.class, SettingsController.class, AuthenticationService.class,
+            PasswordController.class, UserProfileController.class, SettingsController.class, AuthenticationService.class,
             SettingsService.class, PasswordValidatorSettingsValidator.class, PassayPasswordValidator.class,
             UserAccountService.class,
             AuthenticationExceptionHandler.class})
@@ -296,6 +341,11 @@ class AuthSecurityIntegrationTest {
         @Bean
         AuthUserRepository authUserRepository() {
             return mock(AuthUserRepository.class);
+        }
+
+        @Bean
+        AuthUserProfileRepository authUserProfileRepository() {
+            return mock(AuthUserProfileRepository.class);
         }
 
         @Bean

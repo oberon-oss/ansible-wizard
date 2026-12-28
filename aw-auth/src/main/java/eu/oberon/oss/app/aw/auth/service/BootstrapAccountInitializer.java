@@ -32,6 +32,9 @@ public class BootstrapAccountInitializer implements ApplicationRunner {
     @Override
     @Transactional
     public void run(@NonNull ApplicationArguments args) {
+        if (args.containsOption(ResetAdminPasswordCommand.OPTION_NAME)) {
+            return;
+        }
         if (bootstrapPassword.isBlank()) {
             throw new IllegalStateException("The bootstrap password must not be blank");
         }

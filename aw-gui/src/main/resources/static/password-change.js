@@ -14,7 +14,7 @@
     const isRequirementMet = (requirement, codePoints) => {
         if (requirement.dataset.rule === "length") {
             return codePoints.length >= Number(requirement.dataset.minimum)
-                && codePoints.length <= Number(requirement.dataset.maximum);
+                    && codePoints.length <= Number(requirement.dataset.maximum);
         }
 
         const allowedCharacters = new Set(requirement.dataset.characters);
@@ -38,7 +38,7 @@
         const passwordsMatch = newPassword.value !== "" && newPassword.value === confirmPassword.value;
         mismatchMessage.hidden = confirmPassword.value === "" || passwordsMatch;
         submitButton.disabled = currentPassword.value === "" || !passwordsMatch
-            || (requirements.length > 0 && !allRequirementsMet);
+                || (requirements.length > 0 && !allRequirementsMet);
     };
 
     [currentPassword, newPassword, confirmPassword].forEach((input) => {

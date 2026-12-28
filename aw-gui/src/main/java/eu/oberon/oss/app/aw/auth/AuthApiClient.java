@@ -9,6 +9,8 @@ import org.springframework.web.client.RestClient;
 @Component
 public class AuthApiClient {
 
+    private static final String BEARER_PREFIX = "Bearer ";
+
     private final RestClient restClient = RestClient.create();
     private final String baseUrl;
 
@@ -28,22 +30,42 @@ public class AuthApiClient {
     public TokenResponse changePassword(String accessToken, String currentPassword, String newPassword) {
         return restClient.put()
                 .uri(baseUrl + "/auth/password")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                .header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + accessToken)
                 .header("currentPassword", currentPassword)
                 .header("newPassword", newPassword)
                 .retrieve()
                 .body(TokenResponse.class);
     }
 
+    public UserProfile getProfile(String accessToken) {
+        return restClient.get()
+                .uri(baseUrl + "/auth/profile")
+                .header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + accessToken)
+                .retrieve()
+                .body(UserProfile.class);
+    }
+
+    public UserProfile updateProfile(String accessToken, UserProfile profile) {
+        return restClient.put()
+                .uri(baseUrl + "/auth/profile")
+                .header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + accessToken)
+                .body(profile)
+                .retrieve()
+                .body(UserProfile.class);
+    }
+
     public PasswordValidatorParameters getPasswordValidatorParameters(String accessToken) {
         return restClient.get()
                 .uri(baseUrl + "/auth/settings/password-validation-parameters")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                .header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + accessToken)
                 .retrieve()
                 .body(PasswordValidatorParameters.class);
     }
 
     public record TokenResponse(String accessToken, String tokenType, long expiresIn, boolean passwordChangeRequired) {
+    }
+
+    public record UserProfile(String firstName, String lastName, String email) {
     }
 
     public record PasswordValidatorParameters(

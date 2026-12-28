@@ -3,6 +3,7 @@ package eu.oberon.oss.app.aw.controller;
 import eu.oberon.oss.app.aw.auth.AuthApiClient;
 import eu.oberon.oss.app.aw.auth.AuthApiClient.PasswordValidatorParameters;
 import eu.oberon.oss.app.aw.auth.AuthApiClient.TokenResponse;
+import eu.oberon.oss.app.aw.auth.AuthApiClient.UserProfile;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -32,13 +33,19 @@ public class LoginController {
     private static final String MODEL_USERNAME = "username";
     private static final String ERROR_ATTRIBUTE = "error";
     private static final String LOGIN_VIEW = "login";
+    private static final String LOGIN_REDIRECT = "redirect:/login";
     private static final String HOME_REDIRECT = "redirect:/";
     private static final String PASSWORD_CHANGE_REDIRECT = "redirect:/password-change";
+    private static final String PROFILE_REDIRECT = "redirect:/profile";
     private static final String USERNAME = "authenticatedUsername";
     private static final String ACCESS_TOKEN = "accessToken";
     private static final String ACCESS_TOKEN_EXPIRES_AT = "accessTokenExpiresAt";
     private static final String PASSWORD_CHANGE_REQUIRED = "passwordChangeRequired";
+    private static final String PROFILE_COMPLETION_REQUIRED = "profileCompletionRequired";
     private static final String CSRF_TOKEN = "csrfToken";
+    private static final String HEADER_USERNAME = "headerUsername";
+    private static final String AUTH_SERVICE_UNAVAILABLE =
+            "Could not reach the authentication service. Please try again.";
     private static final Pattern VALID_USERNAME = Pattern.compile("[A-Za-z0-9._-]{3,64}");
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
@@ -63,8 +70,11 @@ public class LoginController {
         if (isPasswordChangeRequired(session)) {
             return PASSWORD_CHANGE_REDIRECT;
         }
+        if (isProfileCompletionRequired(session)) {
+            return PROFILE_REDIRECT;
+        }
         model.addAttribute(MODEL_USERNAME, session.getAttribute(USERNAME));
-        model.addAttribute("headerUsername", session.getAttribute(USERNAME));
+        model.addAttribute(HEADER_USERNAME, session.getAttribute(USERNAME));
         model.addAttribute(CSRF_TOKEN, csrfToken(session));
         return "home";
     }
@@ -72,7 +82,7 @@ public class LoginController {
     @GetMapping("/login")
     public String loginPage(@RequestParam(required = false) Boolean changed, HttpSession session, Model model) {
         if (isAuthenticated(session)) {
-            return isPasswordChangeRequired(session) ? PASSWORD_CHANGE_REDIRECT : HOME_REDIRECT;
+            return authenticatedRedirect(isPasswordChangeRequired(session), isProfileCompletionRequired(session));
         }
         if (Boolean.TRUE.equals(changed)) {
             model.addAttribute(ERROR_ATTRIBUTE, "Your password was changed. Please sign in with your new password.");
@@ -112,16 +122,19 @@ public class LoginController {
                 model.addAttribute(CSRF_TOKEN, csrfToken(session));
                 return LOGIN_VIEW;
             }
+            boolean profileCompletionRequired = !token.passwordChangeRequired()
+                    && requiresProfileCompletion(token.accessToken());
             request.changeSessionId();
             session.setAttribute(USERNAME, username);
             storeToken(session, token);
             session.setAttribute(PASSWORD_CHANGE_REQUIRED, token.passwordChangeRequired());
+            session.setAttribute(PROFILE_COMPLETION_REQUIRED, profileCompletionRequired);
             rotateCsrfToken(session);
-            return token.passwordChangeRequired() ? PASSWORD_CHANGE_REDIRECT : HOME_REDIRECT;
+            return authenticatedRedirect(token.passwordChangeRequired(), profileCompletionRequired);
         } catch (RestClientResponseException exception) {
             model.addAttribute(ERROR_ATTRIBUTE, loginError(exception.getStatusCode().value()));
         } catch (RestClientException _) {
-            model.addAttribute(ERROR_ATTRIBUTE, "Could not reach the authentication service. Please try again.");
+            model.addAttribute(ERROR_ATTRIBUTE, AUTH_SERVICE_UNAVAILABLE);
         }
         model.addAttribute(MODEL_USERNAME, safeUsername(username));
         model.addAttribute(CSRF_TOKEN, csrfToken(session));
@@ -131,9 +144,64 @@ public class LoginController {
     @GetMapping("/password-change")
     public String passwordChangePage(HttpSession session, Model model) {
         if (!isAuthenticated(session)) {
-            return "redirect:/login";
+            return LOGIN_REDIRECT;
         }
         return preparePasswordChange(session, model);
+    }
+
+    @GetMapping("/profile")
+    public String profilePage(HttpSession session, Model model) {
+        if (!isAuthenticated(session)) {
+            return LOGIN_REDIRECT;
+        }
+        if (isPasswordChangeRequired(session)) {
+            return PASSWORD_CHANGE_REDIRECT;
+        }
+        if (!isProfileCompletionRequired(session)) {
+            return HOME_REDIRECT;
+        }
+        return prepareProfile(session, model, null, null, null);
+    }
+
+    @PostMapping("/profile")
+    public String completeProfile(@RequestParam(required = false) String firstName,
+                                  @RequestParam(required = false) String lastName,
+                                  @RequestParam(required = false) String email,
+                                  @RequestParam(required = false) String csrfToken,
+                                  HttpServletRequest request,
+                                  HttpServletResponse response,
+                                  Model model) {
+        HttpSession session = request.getSession(false);
+        if (!isAuthenticated(session)) {
+            return LOGIN_REDIRECT;
+        }
+        if (isPasswordChangeRequired(session)) {
+            return PASSWORD_CHANGE_REDIRECT;
+        }
+        if (!isProfileCompletionRequired(session)) {
+            return HOME_REDIRECT;
+        }
+        if (isValidCsrfToken(session, csrfToken)) {
+            response.setStatus(HttpStatus.FORBIDDEN.value());
+            model.addAttribute(ERROR_ATTRIBUTE, "Your profile form expired. Please try again.");
+            return prepareProfile(session, model, firstName, lastName, email);
+        }
+
+        try {
+            UserProfile profile = new UserProfile(firstName, lastName, email);
+            authApiClient.updateProfile((String) session.getAttribute(ACCESS_TOKEN), profile);
+            session.setAttribute(PROFILE_COMPLETION_REQUIRED, false);
+            return HOME_REDIRECT;
+        } catch (RestClientResponseException exception) {
+            if (exception.getStatusCode().value() == HttpStatus.UNAUTHORIZED.value()) {
+                session.invalidate();
+                return LOGIN_REDIRECT;
+            }
+            model.addAttribute(ERROR_ATTRIBUTE, profileError(exception.getStatusCode().value()));
+        } catch (RestClientException _) {
+            model.addAttribute(ERROR_ATTRIBUTE, AUTH_SERVICE_UNAVAILABLE);
+        }
+        return prepareProfile(session, model, firstName, lastName, email);
     }
 
     @PostMapping("/password-change")
@@ -146,7 +214,7 @@ public class LoginController {
                                  Model model) {
         HttpSession session = request.getSession(false);
         if (!isAuthenticated(session)) {
-            return "redirect:/login";
+            return LOGIN_REDIRECT;
         }
         if (isValidCsrfToken(session, csrfToken)) {
             response.setStatus(HttpStatus.FORBIDDEN.value());
@@ -171,17 +239,19 @@ public class LoginController {
             if (isValidToken(token) || token.passwordChangeRequired()) {
                 model.addAttribute(ERROR_ATTRIBUTE, "The password was changed, but a new sign-in token was not returned. Sign in with your new password.");
                 session.invalidate();
-                return "redirect:/login?changed=true";
+                return LOGIN_REDIRECT + "?changed=true";
             }
             request.changeSessionId();
             storeToken(session, token);
             session.setAttribute(PASSWORD_CHANGE_REQUIRED, false);
+            boolean profileCompletionRequired = requiresProfileCompletion(token.accessToken());
+            session.setAttribute(PROFILE_COMPLETION_REQUIRED, profileCompletionRequired);
             rotateCsrfToken(session);
-            return HOME_REDIRECT;
+            return profileCompletionRequired ? PROFILE_REDIRECT : HOME_REDIRECT;
         } catch (RestClientResponseException exception) {
             model.addAttribute(ERROR_ATTRIBUTE, passwordChangeError(exception.getStatusCode().value()));
         } catch (RestClientException _) {
-            model.addAttribute(ERROR_ATTRIBUTE, "Could not reach the authentication service. Please try again.");
+            model.addAttribute(ERROR_ATTRIBUTE, AUTH_SERVICE_UNAVAILABLE);
         }
         return preparePasswordChange(session, model);
     }
@@ -202,7 +272,7 @@ public class LoginController {
 
     private String preparePasswordChange(HttpSession session, Model model) {
         model.addAttribute(MODEL_USERNAME, session.getAttribute(USERNAME));
-        model.addAttribute("headerUsername", session.getAttribute(USERNAME));
+        model.addAttribute(HEADER_USERNAME, session.getAttribute(USERNAME));
         model.addAttribute(PASSWORD_CHANGE_REQUIRED, isPasswordChangeRequired(session));
         model.addAttribute(CSRF_TOKEN, csrfToken(session));
         try {
@@ -219,10 +289,38 @@ public class LoginController {
         return "password-change";
     }
 
+    private String prepareProfile(HttpSession session, Model model, String firstName, String lastName, String email) {
+        model.addAttribute(MODEL_USERNAME, session.getAttribute(USERNAME));
+        model.addAttribute(HEADER_USERNAME, session.getAttribute(USERNAME));
+        model.addAttribute(CSRF_TOKEN, csrfToken(session));
+        model.addAttribute("firstName", firstName);
+        model.addAttribute("lastName", lastName);
+        model.addAttribute("email", email);
+        return "user-profile";
+    }
+
     private static ResponseEntity<Void> redirectToWelcome(HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.SEE_OTHER)
                 .header(HttpHeaders.LOCATION, request.getContextPath() + "/")
                 .build();
+    }
+
+    private boolean requiresProfileCompletion(String accessToken) {
+        try {
+            return authApiClient.getProfile(accessToken) == null;
+        } catch (RestClientException _) {
+            return true;
+        }
+    }
+
+    private static String authenticatedRedirect(boolean passwordChangeRequired, boolean profileCompletionRequired) {
+        if (passwordChangeRequired) {
+            return PASSWORD_CHANGE_REDIRECT;
+        }
+        if (profileCompletionRequired) {
+            return PROFILE_REDIRECT;
+        }
+        return HOME_REDIRECT;
     }
 
     private static boolean isAuthenticated(HttpSession session) {
@@ -238,6 +336,7 @@ public class LoginController {
         session.removeAttribute(ACCESS_TOKEN);
         session.removeAttribute(ACCESS_TOKEN_EXPIRES_AT);
         session.removeAttribute(PASSWORD_CHANGE_REQUIRED);
+        session.removeAttribute(PROFILE_COMPLETION_REQUIRED);
         return false;
     }
 
@@ -248,6 +347,10 @@ public class LoginController {
 
     private static boolean isPasswordChangeRequired(HttpSession session) {
         return Boolean.TRUE.equals(session.getAttribute(PASSWORD_CHANGE_REQUIRED));
+    }
+
+    private static boolean isProfileCompletionRequired(HttpSession session) {
+        return Boolean.TRUE.equals(session.getAttribute(PROFILE_COMPLETION_REQUIRED));
     }
 
     private static boolean isValidToken(TokenResponse token) {
@@ -269,6 +372,13 @@ public class LoginController {
             case 401 -> "The current password is incorrect or your sign-in has expired. Try again or sign in again.";
             case 422 -> "The new password does not meet the configured password policy.";
             default -> "Could not change your password. Please try again.";
+        };
+    }
+
+    private static String profileError(int status) {
+        return switch (status) {
+            case 400 -> "Enter your first name, last name, and a valid email address.";
+            default -> "Could not save your profile. Please try again.";
         };
     }
 

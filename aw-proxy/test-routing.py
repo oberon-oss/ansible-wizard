@@ -7,7 +7,6 @@ import urllib.request
 from pathlib import Path
 from urllib.parse import urlsplit
 
-
 PROXY_DIR = Path(__file__).resolve().parent
 COMPOSE_FILE = PROXY_DIR / "compose.routing-test.yaml"
 PROJECT_NAME = f"ansible-wizard-proxy-routing-test-{os.getpid()}"
@@ -90,7 +89,7 @@ def wait_for_proxy():
             )]
             if responses == [200, 200, 200]:
                 return
-        except (OSError, TimeoutError):
+        except OSError:
             pass
         time.sleep(1)
     raise RuntimeError("The proxy did not become available")

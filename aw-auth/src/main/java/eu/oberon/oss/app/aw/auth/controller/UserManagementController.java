@@ -31,7 +31,11 @@ public class UserManagementController implements UserManagementApi {
     @Override
     public ResponseEntity<UserResponseDto> createUser(String username, String password, CreateUserRequestDto request) {
         UserAccountService.UserResponse user = userAccountService.createUser(
-                username, password, request == null ? null : createRoleNames(request.getRoles()));
+                username, password,
+                request == null ? null : request.getFirstName(),
+                request == null ? null : request.getLastName(),
+                request == null ? null : request.getEmail(),
+                request == null ? null : createRoleNames(request.getRoles()));
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(user));
     }
 
@@ -59,7 +63,10 @@ public class UserManagementController implements UserManagementApi {
                 .username(user.username())
                 .enabled(user.enabled())
                 .mustChangePassword(user.mustChangePassword())
-                .roles(user.roles());
+                .roles(user.roles())
+                .firstName(user.firstName())
+                .lastName(user.lastName())
+                .email(user.email());
     }
 
     private static List<String> createRoleNames(Set<CreateUserRequestDto.RolesEnum> roles) {

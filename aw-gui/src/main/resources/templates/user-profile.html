@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Complete your profile | Ansible Wizard</title>
+    <link rel="stylesheet" th:href="@{/styles.css}">
+    <script th:src="@{/header.js}" defer></script>
+</head>
+<body>
+<header th:replace="~{fragments/header :: appHeader(${headerUsername}, ${csrfToken}, ${applicationVersion})}"></header>
+<main class="card">
+    <h1>Complete your profile</h1>
+    <p th:text="|Welcome, ${username}. Add your details to finish setting up your account.|"></p>
+    <div class="message error" role="alert" th:if="${error}" th:text="${error}"></div>
+    <form method="post" th:action="@{/profile}">
+        <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+        <label for="firstName">First name</label>
+        <input id="firstName" name="firstName" type="text" autocomplete="given-name"
+               maxlength="100" required th:value="${firstName}">
+        <label for="lastName">Last name</label>
+        <input id="lastName" name="lastName" type="text" autocomplete="family-name"
+               maxlength="100" required th:value="${lastName}">
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" autocomplete="email"
+               maxlength="254" required th:value="${email}">
+        <button type="submit">Save profile</button>
+    </form>
+</main>
+</body>
+</html>

@@ -15,9 +15,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
 import java.nio.file.Path;
@@ -27,9 +27,7 @@ import java.sql.SQLException;
 import java.util.Set;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @Testcontainers
@@ -225,11 +223,12 @@ class BackendSchemaChangelogIntegrationTest {
     }
 
     private static void assertAuthChangelog(Connection connection) throws SQLException {
-        assertEquals(3, queryInt(connection,
+        assertEquals(5, queryInt(connection,
                 "SELECT COUNT(*) FROM public.databasechangelog WHERE author = 'TigerLilly64' " +
                         "AND target_database = 'db_auth' " +
                         "AND id IN ('auth-create-users-and-roles', 'auth-create-security-settings', " +
-                        "'auth-update-argon2-character-set') " +
+                        "'auth-update-argon2-character-set', 'auth-create-user-profiles', " +
+                        "'auth-add-nine-to-password-digits') " +
                         "AND filename LIKE 'db/changelog-auth/%'"));
     }
 
@@ -244,23 +243,23 @@ class BackendSchemaChangelogIntegrationTest {
     }
 
     private static void assertAuthSchema(Connection connection) throws SQLException {
-        assertEquals(3, queryInt(connection,
+        assertEquals(4, queryInt(connection,
                 "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' " +
-                        "AND table_name IN ('auth_users', 'auth_roles', 'auth_user_roles')"));
+                        "AND table_name IN ('auth_users', 'auth_roles', 'auth_user_roles', 'auth_user_profiles')"));
         assertEquals(1, queryInt(connection,
                 "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' " +
                         "AND table_name = 'auth_security_settings'"));
         assertEquals(1, queryInt(connection,
-                "SELECT COUNT(*) FROM auth_security_settings WHERE id = 1 AND version = 0 " +
+                "SELECT COUNT(*) FROM auth_security_settings WHERE id = 1 AND version = 1 " +
                         "AND argon2_type = 2 AND argon2_version = 19 AND argon2_iterations = 20 " +
                         "AND argon2_memory_limit = 1024 AND argon2_parallelism = 8 " +
                         "AND argon2_salt_length = 16 AND argon2_hash_length = 48 " +
                         "AND argon2_character_set = 'UTF-8' AND min_upper_case_letters = 1 " +
                         "AND min_lower_case_letters = 1 AND min_digits = 1 AND min_symbols = 1 " +
-                        "AND min_password_length = 8 AND max_password_length = 100 " +
+                        "AND min_password_length = 8 AND max_password_length = 25 " +
                         "AND lower_case_characters = 'abcdefghijklmnopqrstuvwxyz' " +
                         "AND upper_case_characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' " +
-                        "AND digits_characters = '012345678' " +
+                        "AND digits_characters = '0123456789' " +
                         "AND symbols_characters = '!#$%&*+,-./:;<=>?^_~' AND updated_by = 'system'"));
         assertEquals(64, queryInt(connection,
                 "SELECT character_maximum_length FROM information_schema.columns WHERE table_schema = 'public' " +
@@ -279,6 +278,13 @@ class BackendSchemaChangelogIntegrationTest {
         assertEquals(2, queryInt(connection,
                 "SELECT COUNT(*) FROM information_schema.table_constraints WHERE table_schema = 'public' " +
                         "AND table_name = 'auth_user_roles' AND constraint_type = 'FOREIGN KEY'"));
+        assertEquals(3, queryInt(connection,
+                "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' " +
+                        "AND table_name = 'auth_user_profiles' " +
+                        "AND column_name IN ('first_name', 'last_name', 'email') AND is_nullable = 'NO'"));
+        assertEquals(1, queryInt(connection,
+                "SELECT COUNT(*) FROM information_schema.table_constraints WHERE table_schema = 'public' " +
+                        "AND table_name = 'auth_user_profiles' AND constraint_type = 'FOREIGN KEY'"));
     }
 
     @Test

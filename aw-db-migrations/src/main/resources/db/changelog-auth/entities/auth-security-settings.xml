@@ -74,12 +74,22 @@
             </column>
         </createTable>
 
-        <sql>ALTER TABLE auth_security_settings ADD CONSTRAINT ck_auth_security_settings_singleton CHECK (id = 1)</sql>
-        <sql>ALTER TABLE auth_security_settings ADD CONSTRAINT ck_auth_security_settings_argon_type CHECK (argon2_type in (0, 1, 2))</sql>
-        <sql>ALTER TABLE auth_security_settings ADD CONSTRAINT ck_auth_security_settings_argon_version CHECK (argon2_version in (16, 19))</sql>
-        <sql>ALTER TABLE auth_security_settings ADD CONSTRAINT ck_auth_security_settings_argon_costs CHECK (argon2_iterations &gt; 0 and argon2_memory_limit &gt; 0 and argon2_parallelism &gt; 0 and argon2_salt_length &gt; 0 and argon2_hash_length &gt; 0)</sql>
-        <sql>ALTER TABLE auth_security_settings ADD CONSTRAINT ck_auth_security_settings_utf8 CHECK (argon2_character_set = 'UTF-8')</sql>
-        <sql>ALTER TABLE auth_security_settings ADD CONSTRAINT ck_auth_security_settings_password_policy CHECK (min_upper_case_letters &gt;= 0 and min_lower_case_letters &gt;= 0 and min_digits &gt;= 0 and min_symbols &gt;= 0 and min_password_length &gt;= 0 and max_password_length &gt;= min_password_length)</sql>
+        <sql>ALTER TABLE auth_security_settings
+            ADD CONSTRAINT ck_auth_security_settings_singleton CHECK (id = 1)</sql>
+        <sql>ALTER TABLE auth_security_settings
+            ADD CONSTRAINT ck_auth_security_settings_argon_type CHECK (argon2_type in (0, 1, 2))</sql>
+        <sql>ALTER TABLE auth_security_settings
+            ADD CONSTRAINT ck_auth_security_settings_argon_version CHECK (argon2_version in (16, 19))</sql>
+        <sql>ALTER TABLE auth_security_settings
+            ADD CONSTRAINT ck_auth_security_settings_argon_costs CHECK (argon2_iterations &gt; 0 and argon2_memory_limit &gt; 0 and
+                                                                        argon2_parallelism &gt; 0 and argon2_salt_length &gt; 0 and
+                                                                        argon2_hash_length &gt; 0)</sql>
+        <sql>ALTER TABLE auth_security_settings
+            ADD CONSTRAINT ck_auth_security_settings_utf8 CHECK (argon2_character_set = 'UTF-8')</sql>
+        <sql>ALTER TABLE auth_security_settings
+            ADD CONSTRAINT ck_auth_security_settings_password_policy CHECK (min_upper_case_letters &gt;= 0 and min_lower_case_letters &gt;= 0 and
+                                                                            min_digits &gt;= 0 and min_symbols &gt;= 0 and min_password_length &gt;= 0 and
+                                                                            max_password_length &gt;= min_password_length)</sql>
 
         <insert tableName="auth_security_settings">
             <column name="id" valueNumeric="1"/>
@@ -97,7 +107,7 @@
             <column name="min_digits" valueNumeric="1"/>
             <column name="min_symbols" valueNumeric="1"/>
             <column name="min_password_length" valueNumeric="8"/>
-            <column name="max_password_length" valueNumeric="100"/>
+            <column name="max_password_length" valueNumeric="25"/>
             <column name="lower_case_characters" value="abcdefghijklmnopqrstuvwxyz"/>
             <column name="upper_case_characters" value="ABCDEFGHIJKLMNOPQRSTUVWXYZ"/>
             <column name="digits_characters" value="012345678"/>
@@ -108,5 +118,14 @@
     <changeSet id="auth-update-argon2-character-set" author="TigerLilly64">
         <sql>ALTER TABLE auth_security_settings DROP CONSTRAINT ck_auth_security_settings_utf8</sql>
         <modifyDataType tableName="auth_security_settings" columnName="argon2_character_set" newDataType="varchar(64)"/>
+    </changeSet>
+    <changeSet id="auth-add-nine-to-password-digits" author="TigerLilly64">
+        <sql>UPDATE auth_security_settings
+             SET digits_characters = digits_characters || '9',
+                 version           = version + 1,
+                 updated_at        = CURRENT_TIMESTAMP,
+                 updated_by        = 'system'
+             WHERE id = 1
+               AND POSITION('9' IN digits_characters) = 0</sql>
     </changeSet>
 </databaseChangeLog>

@@ -3,6 +3,8 @@ package eu.oberon.oss.app.aw;
 import eu.oberon.oss.app.aw.auth.AuthApiClient;
 import eu.oberon.oss.app.aw.auth.AuthApiClient.PasswordValidatorParameters;
 import eu.oberon.oss.app.aw.auth.AuthApiClient.TokenResponse;
+import eu.oberon.oss.app.aw.auth.AuthApiClient.UserProfile;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -14,19 +16,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.client.HttpClientErrorException;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -40,6 +34,11 @@ class AnsibleWizardGUITests {
 
     @MockitoBean
     private AuthApiClient authApiClient;
+
+    @BeforeEach
+    void returnExistingProfilesByDefault() {
+        when(authApiClient.getProfile(anyString())).thenReturn(new UserProfile("Ada", "Lovelace", "ada@example.org"));
+    }
 
     @Test
     void anonymousHomeShowsLandingPageBeforeLoginIsSelected() throws Exception {
@@ -61,6 +60,7 @@ class AnsibleWizardGUITests {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("V0.0.1-SNAPSHOT")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString(">Login</a>")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("data-password-visibility=\"password\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("title=\"Hold to show password\" tabindex=\"-1\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("password-visibility.js")))
                 .andReturn();
         String csrfToken = csrfToken(loginPage);
@@ -97,6 +97,47 @@ class AnsibleWizardGUITests {
     }
 
     @Test
+    void firstLoginWithMissingProfileRequiresProfileCompletion() throws Exception {
+        when(authApiClient.login(USERNAME, "password"))
+                .thenReturn(new TokenResponse("regular-token", "Bearer", 900, false));
+        when(authApiClient.getProfile("regular-token")).thenReturn(null);
+        UserProfile profile = new UserProfile("Ada", "Lovelace", "ada@example.org");
+        when(authApiClient.updateProfile("regular-token", profile)).thenReturn(profile);
+        MvcResult loginPage = mockMvc.perform(get("/login")).andReturn();
+        MvcResult loginResult = mockMvc.perform(post("/login")
+                        .session(session(loginPage))
+                        .param("username", USERNAME)
+                        .param("password", "password")
+                        .param(CSRF_TOKEN, csrfToken(loginPage)))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", org.hamcrest.Matchers.endsWith("/profile")))
+                .andReturn();
+        MockHttpSession authenticatedSession = session(loginResult);
+
+        MvcResult profilePage = mockMvc.perform(get("/profile").session(authenticatedSession))
+                .andExpect(status().isOk())
+                .andExpect(view().name("user-profile"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Complete your profile")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"firstName\"")))
+                .andReturn();
+
+        mockMvc.perform(post("/profile")
+                        .session(authenticatedSession)
+                        .param("firstName", profile.firstName())
+                        .param("lastName", profile.lastName())
+                        .param("email", profile.email())
+                        .param(CSRF_TOKEN, csrfToken(profilePage)))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", org.hamcrest.Matchers.endsWith("/")));
+
+        assertFalse((Boolean) authenticatedSession.getAttribute("profileCompletionRequired"));
+        mockMvc.perform(get("/").session(authenticatedSession))
+                .andExpect(status().isOk())
+                .andExpect(view().name("home"));
+        verify(authApiClient).updateProfile("regular-token", profile);
+    }
+
+    @Test
     void regularUserCanChangePasswordFromTheAccountMenu() throws Exception {
         when(authApiClient.login(USERNAME, "password"))
                 .thenReturn(new TokenResponse("regular-token", "Bearer", 900, false));
@@ -125,6 +166,7 @@ class AnsibleWizardGUITests {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("data-password-visibility=\"currentPassword\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("data-password-visibility=\"newPassword\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("data-password-visibility=\"confirmPassword\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("title=\"Hold to show password\" tabindex=\"-1\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("class=\"password-change-cancel\" href=\"/\">Cancel</a>")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("password-change-logout"))))
                 .andReturn();
@@ -178,7 +220,9 @@ class AnsibleWizardGUITests {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("<summary>alice</summary>")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Sign out"))))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"change-password-submit\" type=\"submit\" disabled")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("class=\"secondary password-change-logout\" type=\"button\" data-open-logout>Logout</button>")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("class=\"secondary password-change-logout\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("type=\"button\" data-open-logout>Logout")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("</button>")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("password-change-cancel"))))
                 .andReturn();
         MvcResult passwordResult = mockMvc.perform(post("/password-change")

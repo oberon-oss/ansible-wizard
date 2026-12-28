@@ -1,11 +1,7 @@
 package eu.oberon.oss.app.rest.backend.entity;
 
 import eu.oberon.oss.app.aw.entity.VersionedAuditedEntity;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.envers.Audited;
 

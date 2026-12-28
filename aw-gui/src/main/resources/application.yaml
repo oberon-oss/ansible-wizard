@@ -1,19 +1,19 @@
 spring:
-  application:
-    name: ansible-wizard
-  datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_TARGET_DATABASE:db_gui}}
-    username: ${SPRING_DATASOURCE_USERNAME:${DB_TARGET_USERNAME:usr_gui}}
-    password: ${SPRING_DATASOURCE_PASSWORD:${USR_GUI_PASSWORD:gui}}
+    application:
+        name: ansible-wizard
+    datasource:
+        url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_TARGET_DATABASE:db_gui}}
+        username: ${SPRING_DATASOURCE_USERNAME:${DB_TARGET_USERNAME:usr_gui}}
+        password: ${SPRING_DATASOURCE_PASSWORD:${USR_GUI_PASSWORD:gui}}
 server:
-  servlet:
-    context-path: /ansible-wizard
-    session:
-      cookie:
-        http-only: true
-        same-site: lax
-        secure: ${SESSION_COOKIE_SECURE:false}
+    servlet:
+        context-path: /ansible-wizard
+        session:
+            cookie:
+                http-only: true
+                same-site: lax
+                secure: ${SESSION_COOKIE_SECURE:false}
 aw:
-  gui:
-    auth:
-      base-url: ${AUTH_SERVICE_URL:http://localhost:8080/ansible-wizard}
+    gui:
+        auth:
+            base-url: ${AUTH_SERVICE_URL:http://localhost:8080/ansible-wizard}

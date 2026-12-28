@@ -1,15 +1,15 @@
 spring:
-  docker:
-    compose:
-      enabled: false
-  application:
-    name: aw-db
-  main:
-    web-application-type: none
-  datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/postgres}
-    username: ${SPRING_DATASOURCE_USERNAME:liquibase}
-    password: ${SPRING_DATASOURCE_PASSWORD:${DB_MIGRATIONS_PASSWORD:liquibase}}
-  liquibase:
-    enabled: false
-    default-schema: public
+    docker:
+        compose:
+            enabled: false
+    application:
+        name: aw-db
+    main:
+        web-application-type: none
+    datasource:
+        url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/postgres}
+        username: ${SPRING_DATASOURCE_USERNAME:liquibase}
+        password: ${SPRING_DATASOURCE_PASSWORD:${DB_MIGRATIONS_PASSWORD:liquibase}}
+    liquibase:
+        enabled: false
+        default-schema: public

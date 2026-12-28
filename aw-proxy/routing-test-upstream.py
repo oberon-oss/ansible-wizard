@@ -34,7 +34,8 @@ class EchoHandler(BaseHTTPRequestHandler):
         self.wfile.write(response)
 
     def log_message(self, format, *args):
+        # Keep the test fixture quiet; routing assertions report unexpected responses.
         pass
 
 
-HTTPServer(("0.0.0.0", 8080), EchoHandler).serve_forever()
+HTTPServer(("0.0.0.0", 8080), EchoHandler).serve_forever()  # NOSONAR: isolated test network.

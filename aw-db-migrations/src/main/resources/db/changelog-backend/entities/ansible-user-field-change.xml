@@ -46,11 +46,11 @@
         </createIndex>
         <sql>ALTER TABLE ansible_user_field_changes
             ADD CONSTRAINT ck_ansible_user_field_changes_field_name
-            CHECK (field_name IN ('ssh_public_key', 'ssh_private_key', 'ssh_user_password', 'ssh_private_key_passphrase'));
+                CHECK (field_name IN ('ssh_public_key', 'ssh_private_key', 'ssh_user_password', 'ssh_private_key_passphrase'));
         </sql>
         <sql>ALTER TABLE ansible_user_field_changes
             ADD CONSTRAINT ck_ansible_user_field_changes_modification_type
-            CHECK (modification_type IN ('FIELD_SET', 'FIELD_MODIFIED', 'FIELD_CLEARED'));
+                CHECK (modification_type IN ('FIELD_SET', 'FIELD_MODIFIED', 'FIELD_CLEARED'));
         </sql>
     </changeSet>
 </databaseChangeLog>

@@ -1,9 +1,11 @@
 package eu.oberon.oss.app.aw.auth.service;
 
-import eu.oberon.oss.app.aw.auth.repository.AuthUserRepository;
 import eu.oberon.oss.app.aw.auth.config.ConfiguredArgon2PasswordEncoder;
+import eu.oberon.oss.app.aw.auth.repository.AuthUserRepository;
 import generated.eu.oberon.oss.app.aw.auth.model.Argon2SettingsDto;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
@@ -11,10 +13,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class BootstrapAccountInitializerTest {
 
@@ -28,8 +27,7 @@ class BootstrapAccountInitializerTest {
         BootstrapAccountInitializer initializer = new BootstrapAccountInitializer(
                 repository, passwordEncoder, BOOTSTRAP_PASSWORD);
 
-        //noinspection DataFlowIssue
-        initializer.run(null);
+        initializer.run(new DefaultApplicationArguments());
 
         org.mockito.ArgumentCaptor<String> passwordHash = org.mockito.ArgumentCaptor.forClass(String.class);
         verify(repository).createUser(eq("aw-admin"), passwordHash.capture(), eq(true), eq(true),
@@ -46,11 +44,23 @@ class BootstrapAccountInitializerTest {
         BootstrapAccountInitializer initializer = new BootstrapAccountInitializer(
                 repository, passwordEncoder(), BOOTSTRAP_PASSWORD);
 
-        //noinspection DataFlowIssue
-        initializer.run(null);
+        initializer.run(new DefaultApplicationArguments());
 
         verify(repository, never()).createUser(eq("aw-admin"), anyString(), eq(true), eq(true),
                 eq(List.of("user-admin")));
+    }
+
+    @Test
+    void doesNotInitializeBootstrapAccountDuringPasswordResetCommand() {
+        AuthUserRepository repository = mock(AuthUserRepository.class);
+        BootstrapAccountInitializer initializer = new BootstrapAccountInitializer(
+                repository, passwordEncoder(), BOOTSTRAP_PASSWORD);
+
+        Assertions.assertDoesNotThrow(() -> initializer.run(
+                new DefaultApplicationArguments("--" + ResetAdminPasswordCommand.OPTION_NAME)));
+
+        verify(repository, never()).ensureRole(anyString());
+        verify(repository, never()).existsByUsername("aw-admin");
     }
 
     private PasswordEncoder passwordEncoder() {

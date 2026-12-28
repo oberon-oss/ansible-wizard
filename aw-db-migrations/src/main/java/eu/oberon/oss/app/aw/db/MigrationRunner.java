@@ -47,7 +47,7 @@ public class MigrationRunner implements ApplicationRunner {
     }
 
     @Override
-    public void run(@Nullable ApplicationArguments  args) throws Exception {
+    public void run(@Nullable ApplicationArguments args) throws Exception {
         migrate();
     }
 

@@ -2,11 +2,11 @@
 set -eu
 
 psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
-  --set=backend_password="$USR_BACKEND_PASSWORD" \
-  --set=gui_password="$USR_GUI_PASSWORD" \
-  --set=auth_password="$USR_AUTH_PASSWORD" \
-  --set=liquibase_password="$LIQUIBASE_PASSWORD" \
-  --set=ON_ERROR_STOP=1 <<'SQL'
+    --set=backend_password="$USR_BACKEND_PASSWORD" \
+    --set=gui_password="$USR_GUI_PASSWORD" \
+    --set=auth_password="$USR_AUTH_PASSWORD" \
+    --set=liquibase_password="$LIQUIBASE_PASSWORD" \
+    --set=ON_ERROR_STOP=1 <<'SQL'
 CREATE ROLE usr_backend LOGIN PASSWORD :'backend_password';
 CREATE ROLE usr_gui LOGIN PASSWORD :'gui_password';
 CREATE ROLE usr_auth LOGIN PASSWORD :'auth_password';

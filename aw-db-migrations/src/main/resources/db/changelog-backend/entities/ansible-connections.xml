@@ -29,7 +29,11 @@
 
     <changeSet id="backend-set-ansible-connections-address-type" author="TigerLilly64">
         <preConditions onFail="MARK_RAN">
-            <sqlCheck expectedResult="character varying">SELECT data_type FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'ansible_connections' AND column_name = 'address'</sqlCheck>
+            <sqlCheck expectedResult="character varying">SELECT data_type
+                                                         FROM information_schema.columns
+                                                         WHERE table_schema = 'public'
+                                                           AND table_name = 'ansible_connections'
+                                                           AND column_name = 'address'</sqlCheck>
         </preConditions>
         <sql>ALTER TABLE ansible_connections ALTER COLUMN address TYPE inet USING address::inet;</sql>
     </changeSet>
@@ -57,7 +61,11 @@
 
     <changeSet id="backend-set-ansible-connections-audit-address-type" author="TigerLilly64">
         <preConditions onFail="MARK_RAN">
-            <sqlCheck expectedResult="character varying">SELECT data_type FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'ansible_connections_aud' AND column_name = 'address'</sqlCheck>
+            <sqlCheck expectedResult="character varying">SELECT data_type
+                                                         FROM information_schema.columns
+                                                         WHERE table_schema = 'public'
+                                                           AND table_name = 'ansible_connections_aud'
+                                                           AND column_name = 'address'</sqlCheck>
         </preConditions>
         <sql>ALTER TABLE ansible_connections_aud ALTER COLUMN address TYPE inet USING address::inet;</sql>
     </changeSet>

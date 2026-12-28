@@ -93,6 +93,7 @@
                                 <useJackson3>true</useJackson3>
                                 <useTags>true</useTags>
                                 <skipDefaultInterface>true</skipDefaultInterface>
+                                <openApiNullable>false</openApiNullable>
                                 <containerDefaultToNull>true</containerDefaultToNull>
                             </configOptions>
                         </configuration>

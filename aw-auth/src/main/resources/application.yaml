@@ -1,28 +1,28 @@
 spring:
-  application:
-    name: aw-auth
-  datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_TARGET_DATABASE:db_auth}}
-    username: ${SPRING_DATASOURCE_USERNAME:${DB_TARGET_USERNAME:usr_auth}}
-    password: ${SPRING_DATASOURCE_PASSWORD:${USR_AUTH_PASSWORD:auth}}
+    application:
+        name: aw-auth
+    datasource:
+        url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_TARGET_DATABASE:db_auth}}
+        username: ${SPRING_DATASOURCE_USERNAME:${DB_TARGET_USERNAME:usr_auth}}
+        password: ${SPRING_DATASOURCE_PASSWORD:${USR_AUTH_PASSWORD:auth}}
 
 server:
-  port: ${SERVER_PORT:8080}
+    port: ${SERVER_PORT:8080}
 
 springdoc:
-  api-docs:
-    path: /auth/v3/api-docs
-  swagger-ui:
-    path: /auth/swagger-ui.html
-    config-url: /ansible-wizard/auth/v3/api-docs/swagger-config
-    url: /ansible-wizard/auth/openapi/aw-auth.yaml
+    api-docs:
+        path: /auth/v3/api-docs
+    swagger-ui:
+        path: /auth/swagger-ui.html
+        config-url: /ansible-wizard/auth/v3/api-docs/swagger-config
+        url: /ansible-wizard/auth/openapi/aw-auth.yaml
 
 auth:
-  bootstrap:
-    password: ${AUTH_BOOTSTRAP_PASSWORD:aw-admin-replace-password}
-  jwt:
-    private-key-base64: ${AUTH_JWT_PRIVATE_KEY_BASE64:}
-    public-key-base64: ${AUTH_JWT_PUBLIC_KEY_BASE64:}
-    issuer: ${AUTH_JWT_ISSUER:ansible-wizard-auth}
-    audience: ${AUTH_JWT_AUDIENCE:ansible-wizard-api}
-    lifetime-seconds: ${AUTH_JWT_LIFETIME_SECONDS:900}
+    bootstrap:
+        password: ${AUTH_BOOTSTRAP_PASSWORD:aw-admin-replace-password}
+    jwt:
+        private-key-base64: ${AUTH_JWT_PRIVATE_KEY_BASE64:}
+        public-key-base64: ${AUTH_JWT_PUBLIC_KEY_BASE64:}
+        issuer: ${AUTH_JWT_ISSUER:ansible-wizard-auth}
+        audience: ${AUTH_JWT_AUDIENCE:ansible-wizard-api}
+        lifetime-seconds: ${AUTH_JWT_LIFETIME_SECONDS:900}
