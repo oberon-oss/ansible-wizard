@@ -1,6 +1,7 @@
 package eu.oberon.oss.app.aw.auth.service;
 
 import eu.oberon.oss.app.aw.auth.PassayPasswordValidator;
+import eu.oberon.oss.app.aw.auth.model.AuthRole;
 import eu.oberon.oss.app.aw.auth.model.AuthUser;
 import eu.oberon.oss.app.aw.auth.model.AuthUserProfile;
 import eu.oberon.oss.app.aw.auth.repository.AuthUserProfileRepository;
@@ -14,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
-import java.util.Set;
 import java.util.regex.Pattern;
 
 @Service
@@ -23,8 +23,9 @@ public class UserAccountService {
     public static final String USER_ROLE = "user";
     public static final String USER_ADMIN_ROLE = "user-admin";
 
-    private static final Set<String> SUPPORTED_ROLES = Set.of(USER_ROLE, USER_ADMIN_ROLE);
+    private static final String BOOTSTRAP_USERNAME = "aw-admin";
     private static final Pattern USERNAME = Pattern.compile("[A-Za-z0-9._-]{3,64}");
+    private static final Pattern ROLE_NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,63}");
     private final AuthUserRepository authUserRepository;
     private final AuthUserProfileRepository authUserProfileRepository;
     private final PasswordEncoder passwordEncoder;
@@ -62,13 +63,19 @@ public class UserAccountService {
 
     @Transactional
     public UserResponse createUser(String username, String password, String firstName, String lastName, String email,
-                                   List<String> roles) {
+                                   Boolean enabled, List<String> roles) {
+        return createUserInternal(username, password, firstName, lastName, email, enabled, roles);
+    }
+
+    private UserResponse createUserInternal(String username, String password, String firstName, String lastName,
+                                            String email, Boolean enabled, List<String> roles) {
         validateUsername(username);
         AuthUserProfile profile = validateProfile(firstName, lastName, email);
         passwordValidator.validate(password);
         List<String> assignedRoles = roles == null ? List.of(USER_ROLE) : validateRoles(roles);
         try {
-            long userId = authUserRepository.createUser(username, passwordEncoder.encode(password), true, true,
+            long userId = authUserRepository.createUser(username, passwordEncoder.encode(password),
+                    enabled == null || enabled, true,
                     assignedRoles);
             authUserProfileRepository.createProfile(userId, profile);
             AuthUser user = authUserRepository.findByUsername(username).orElseThrow(() ->
@@ -80,22 +87,36 @@ public class UserAccountService {
     }
 
     @Transactional
+    public UserResponse createUser(String username, String password, String firstName, String lastName, String email,
+                                   List<String> roles) {
+        return createUserInternal(username, password, firstName, lastName, email, null, roles);
+    }
+
+    @Transactional
     public UserResponse updateUser(String username, List<String> roles, Boolean enabled, String password) {
+        return updateUserInternal(username, roles, enabled, password, null, null, null);
+    }
+
+    @Transactional
+    public UserResponse updateUser(String username, List<String> roles, Boolean enabled, String password,
+                                   String firstName, String lastName, String email) {
+        return updateUserInternal(username, roles, enabled, password, firstName, lastName, email);
+    }
+
+    private UserResponse updateUserInternal(String username, List<String> roles, Boolean enabled, String password,
+                                            String firstName, String lastName, String email) {
         AuthUser user = requireUser(username);
-        if (roles == null && enabled == null && password == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one user field must be provided");
-        }
-        List<String> assignedRoles = roles == null ? user.roles() : validateRoles(roles);
+        boolean profileProvided = firstName != null || lastName != null || email != null;
+        ensureUserUpdateProvided(roles, enabled, password, profileProvided);
+        List<String> assignedRoles = assignedRoles(user, roles);
+        AuthUserProfile updatedProfile = profileProvided
+                ? validateProfile(firstName, lastName, email)
+                : authUserProfileRepository.findByUserId(user.id()).orElse(null);
         if (password != null) {
             passwordValidator.validate(password);
         }
         boolean updatedEnabled = enabled == null ? user.enabled() : enabled;
-        boolean retainsAdminRole = updatedEnabled && assignedRoles.contains(USER_ADMIN_ROLE);
-        if (user.enabled() && user.roles().contains(USER_ADMIN_ROLE) && !retainsAdminRole
-                && authUserRepository.countEnabledUsersWithRole(USER_ADMIN_ROLE) <= 1) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "The last enabled user-admin account cannot be disabled or demoted");
-        }
+        ensureEnabledAdministratorRetained(user, updatedEnabled, assignedRoles);
 
         if (roles != null) {
             authUserRepository.replaceRoles(user.id(), assignedRoles);
@@ -106,8 +127,39 @@ public class UserAccountService {
         if (password != null) {
             authUserRepository.updatePassword(user.id(), passwordEncoder.encode(password), true);
         }
+        if (profileProvided) {
+            authUserProfileRepository.saveProfile(user.id(), updatedProfile);
+        }
         AuthUser updatedUser = requireUser(username);
-        return toResponse(updatedUser, authUserProfileRepository.findByUserId(updatedUser.id()).orElse(null));
+        return toResponse(updatedUser, updatedProfile);
+    }
+
+    private static void ensureUserUpdateProvided(List<String> roles, Boolean enabled, String password,
+                                                 boolean profileProvided) {
+        if (roles == null && enabled == null && password == null && !profileProvided) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one user field must be provided");
+        }
+    }
+
+    private List<String> assignedRoles(AuthUser user, List<String> roles) {
+        if (roles == null) {
+            return user.roles();
+        }
+        List<String> requestedRoles = validateRoles(roles);
+        if (user.roles().contains(USER_ROLE) && !requestedRoles.contains(USER_ROLE)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The default user role cannot be revoked");
+        }
+        return requestedRoles;
+    }
+
+    private void ensureEnabledAdministratorRetained(AuthUser user, boolean updatedEnabled,
+                                                    List<String> assignedRoles) {
+        boolean retainsAdminRole = updatedEnabled && assignedRoles.contains(USER_ADMIN_ROLE);
+        if (user.enabled() && user.roles().contains(USER_ADMIN_ROLE) && !retainsAdminRole
+                && authUserRepository.countEnabledUsersWithRole(USER_ADMIN_ROLE) <= 1) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "The last enabled user-admin account cannot be disabled or demoted");
+        }
     }
 
     @Transactional
@@ -121,9 +173,66 @@ public class UserAccountService {
         authUserRepository.updateEnabled(user.id(), false);
     }
 
+    @Transactional
+    public void deleteUser(String username) {
+        AuthUser user = requireUser(username);
+        if (BOOTSTRAP_USERNAME.equals(user.username())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "The bootstrap administrator account cannot be deleted");
+        }
+        if (user.enabled() && user.roles().contains(USER_ADMIN_ROLE)
+                && authUserRepository.countEnabledUsersWithRole(USER_ADMIN_ROLE) <= 1) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "The last enabled user-admin account cannot be deleted");
+        }
+        authUserRepository.deleteById(user.id());
+    }
+
     @Transactional(readOnly = true)
-    public List<String> listRoles() {
-        return authUserRepository.findRoleNames();
+    public List<AuthRole> listRoles() {
+        return authUserRepository.findAllRoles();
+    }
+
+    @Transactional
+    public AuthRole createRole(String name, String description) {
+        validateRoleDetails(name, description);
+        try {
+            authUserRepository.createRole(name, description);
+            return new AuthRole(name, description, authUserRepository.countUsersWithRole(name));
+        } catch (DuplicateKeyException exception) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Role already exists", exception);
+        }
+    }
+
+    @Transactional
+    public AuthRole updateRole(String currentName, String name, String description) {
+        AuthRole currentRole = requireRole(currentName);
+        if (USER_ROLE.equals(currentName) && !USER_ROLE.equals(name)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The default user role name cannot be changed");
+        }
+        if (USER_ADMIN_ROLE.equals(currentName) && !USER_ADMIN_ROLE.equals(name)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The user-admin role name cannot be changed");
+        }
+        validateRoleDetails(name, description);
+        try {
+            if (authUserRepository.updateRole(currentRole.name(), name, description) == 0) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Role not found");
+            }
+            return new AuthRole(name, description, authUserRepository.countUsersWithRole(name));
+        } catch (DuplicateKeyException exception) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Role already exists", exception);
+        }
+    }
+
+    @Transactional
+    public void deleteRole(String name) {
+        requireRole(name);
+        if (USER_ROLE.equals(name)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The default user role cannot be deleted");
+        }
+        if (authUserRepository.deleteRoleIfUnused(name) == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Role is assigned to one or more users");
+        }
     }
 
     @Transactional
@@ -145,12 +254,29 @@ public class UserAccountService {
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
     }
 
-    private static List<String> validateRoles(List<String> roles) {
-        if (roles.isEmpty() || roles.stream().anyMatch(role -> role == null || !SUPPORTED_ROLES.contains(role))) {
+    private List<String> validateRoles(List<String> roles) {
+        List<String> supportedRoles = authUserRepository.findRoleNames();
+        if (roles.isEmpty() || roles.stream().anyMatch(role -> role == null || !supportedRoles.contains(role))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Roles must include at least one supported role: " + SUPPORTED_ROLES);
+                    "Roles must include at least one supported role");
         }
         return roles.stream().distinct().toList();
+    }
+
+    private AuthRole requireRole(String name) {
+        return authUserRepository.findRoleByName(name).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Role not found"));
+    }
+
+    private static void validateRoleDetails(String name, String description) {
+        if (name == null || !ROLE_NAME.matcher(name).matches()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Role name must be 1 to 64 characters using letters, numbers, '.', '_' or '-'");
+        }
+        if (description == null || description.length() > 255) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Role description is required and must be at most 255 characters");
+        }
     }
 
     private static void validateUsername(String username) {

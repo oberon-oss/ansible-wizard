@@ -5,6 +5,7 @@
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
         https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
     <include file="entities/auth-users.xml" relativeToChangelogFile="true"/>
+    <include file="entities/auth-role-description.xml" relativeToChangelogFile="true"/>
     <include file="entities/auth-user-profiles.xml" relativeToChangelogFile="true"/>
     <include file="entities/auth-security-settings.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

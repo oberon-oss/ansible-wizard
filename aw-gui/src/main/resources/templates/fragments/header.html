@@ -9,6 +9,9 @@
         <details class="user-menu" th:if="${headerUsername != null}">
             <summary th:text="${headerUsername}">username</summary>
             <div class="user-menu-dropdown">
+                <button class="personal-settings-menu-item" type="button" data-open-profile-settings
+                        th:if="${headerProfile != null}">Personal settings
+                </button>
                 <a class="change-password-menu-item" th:href="@{/password-change}">Change password</a>
                 <button class="logout-menu-item" type="button" data-open-logout>
                     <span>Logout</span>
@@ -20,6 +23,466 @@
         </details>
         <a class="login-link" th:unless="${headerUsername != null}" th:href="@{/login}">Login</a>
     </div>
+    <dialog class="profile-settings-dialog" id="profile-settings-dialog"
+            aria-labelledby="profile-settings-dialog-title" th:if="${headerProfile != null}"
+            th:attr="data-show-on-load=${profileSettingsError != null}">
+        <h2 id="profile-settings-dialog-title">Personal settings</h2>
+        <div class="message error" role="alert" th:if="${profileSettingsError != null}"
+             th:text="${profileSettingsError}"></div>
+        <form method="post" th:action="@{/profile/settings}">
+            <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+            <label for="profile-first-name">First name</label>
+            <input id="profile-first-name" name="firstName" type="text" autocomplete="given-name"
+                   maxlength="100" required th:value="${headerProfile.firstName}">
+            <label for="profile-last-name">Last name</label>
+            <input id="profile-last-name" name="lastName" type="text" autocomplete="family-name"
+                   maxlength="100" required th:value="${headerProfile.lastName}">
+            <label for="profile-email">Email address</label>
+            <input id="profile-email" name="email" type="email" autocomplete="email"
+                   maxlength="254" required th:value="${headerProfile.email}">
+            <div class="dialog-actions">
+                <button class="secondary" type="button" data-close-profile-settings>Cancel</button>
+                <button type="submit">Save details</button>
+            </div>
+        </form>
+    </dialog>
+    <nav class="admin-sidebar" aria-label="Administration" th:if="${isAdmin}">
+        <button type="button" data-open-admin-dialog="users">Users</button>
+        <button type="button" data-open-admin-dialog="roles">Roles</button>
+        <div class="admin-config-menu">
+            <button id="admin-config-toggle" type="button" aria-controls="admin-config-subitems"
+                    aria-expanded="false" data-toggle-admin-config>Config
+            </button>
+            <div class="admin-subitems" id="admin-config-subitems" hidden>
+                <button type="button" data-open-admin-dialog="argon2-settings">Argon2 settings</button>
+                <button type="button" data-open-admin-dialog="password-rules"> Password Rules</button>
+            </div>
+        </div>
+    </nav>
+    <dialog class="admin-dialog users-list-dialog" id="users-dialog"
+            aria-labelledby="users-dialog-title" th:if="${isAdmin}"
+            th:attr="data-show-on-load=${showUsersDialog == true}">
+        <h2 id="users-dialog-title">Users</h2>
+        <div class="message error" role="alert" th:if="${adminUsersError != null}"
+             th:text="${adminUsersError}"></div>
+        <button type="button" data-open-create-user>Add new user</button>
+        <div class="users-list">
+            <table class="users-list-table" aria-label="User accounts">
+                <thead>
+                <tr class="users-list-header">
+                    <th scope="col"><span class="visually-hidden">User actions</span></th>
+                    <th scope="col">Username</th>
+                    <th scope="col">First name</th>
+                    <th scope="col">Last name</th>
+                    <th scope="col">Email address</th>
+                    <th scope="col">Enabled</th>
+                </tr>
+                </thead>
+                <tbody class="users-list-rows">
+                <tr class="user-list-row" data-user-row
+                    th:each="user : ${adminUsers}"
+                    th:attr="data-username=${user.username}, data-first-name=${user.firstName != null ? user.firstName : ''}, data-last-name=${user.lastName != null ? user.lastName : ''}, data-email=${user.email != null ? user.email : ''}, data-enabled=${user.enabled}, data-roles=${#strings.listJoin(user.roles, ',')}">
+                    <td>
+                        <div class="user-row-actions">
+                            <button class="user-row-action" type="button" data-edit-user
+                                    th:attr="aria-label=|Edit ${user.username}|, title=|Edit ${user.username}|">
+                                <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                    <path d="M4 16.5V20h3.5L18 9.5 14.5 6 4 16.5zm16.7-10.3a1 1 0 0 0 0-1.4l-1.5-1.5a1 1 0 0 0-1.4 0l-1.7 1.7 3.5 3.5 1.1-1.3z"></path>
+                                </svg>
+                            </button>
+                            <button class="user-row-action user-row-delete" type="button" data-delete-user
+                                    th:if="${user.username != 'aw-admin'}"
+                                    th:attr="aria-label=|Delete user ${user.username}|, title=|Delete user ${user.username}|">
+                                <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                    <path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"></path>
+                                </svg>
+                            </button>
+                            <form class="user-row-status-form" method="post" th:action="@{/admin/users/update}"
+                                  th:if="${user.username != 'aw-admin'}"
+                                  data-toggle-user-enabled th:attr="data-current-enabled=${user.enabled}">
+                                <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+                                <input type="hidden" name="username" th:value="${user.username}">
+                                <input type="hidden" name="firstName" th:value="${user.firstName != null ? user.firstName : ''}">
+                                <input type="hidden" name="lastName" th:value="${user.lastName != null ? user.lastName : ''}">
+                                <input type="hidden" name="email" th:value="${user.email != null ? user.email : ''}">
+                                <input type="hidden" name="enabled" th:value="${!user.enabled}">
+                                <button class="user-row-action user-row-status" type="submit"
+                                        th:classappend="${user.enabled ? 'user-row-enabled' : 'user-row-disabled'}"
+                                        th:attr="aria-label=${user.enabled ? 'Disable user ' + user.username : 'Enable user ' + user.username}, title=${user.enabled ? 'Disable user ' + user.username : 'Enable user ' + user.username}">
+                                    <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                        <path d="M9 16.17 4.83 12 3.41 13.41 9 19l12-12-1.41-1.41z"></path>
+                                    </svg>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                    <td th:text="${user.username}">username</td>
+                    <td th:text="${user.firstName != null ? user.firstName : ''}">First name</td>
+                    <td th:text="${user.lastName != null ? user.lastName : ''}">Last name</td>
+                    <td th:text="${user.email != null ? user.email : ''}">Email address</td>
+                    <td th:text="${user.enabled ? 'Enabled' : 'Disabled'}">Enabled</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p th:if="${adminUsers != null and adminUsers.isEmpty() and adminUsersError == null}">No users found.</p>
+        <div class="dialog-actions">
+            <button class="secondary" type="button" data-close-admin-dialog>Close</button>
+        </div>
+    </dialog>
+    <dialog class="admin-dialog user-form-dialog" id="create-user-dialog"
+            aria-labelledby="create-user-dialog-title" th:if="${isAdmin}"
+            closedby="closerequest"
+            th:attr="data-show-on-load=${showCreateUserDialog == true}">
+        <h2 id="create-user-dialog-title">Add new user</h2>
+        <div class="message error" role="alert" th:if="${newUserError != null}" th:text="${newUserError}"></div>
+        <form method="post" th:action="@{/admin/users/create}">
+            <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+            <div data-user-role-inputs>
+                <input type="hidden" name="roles" value="user" th:if="${newUserRoles == null}">
+                <input type="hidden" name="roles" th:each="role : ${newUserRoles}" th:value="${role}">
+            </div>
+            <div class="user-form">
+                <label for="new-user-username">Username</label>
+                <input id="new-user-username" name="username" type="text" autocomplete="username"
+                       pattern="[A-Za-z0-9._-]{3,64}" maxlength="64" required
+                       th:value="${newUserUsername}">
+                <label for="new-user-password">Initial password</label>
+                <input id="new-user-password" name="password" type="password" autocomplete="new-password" required>
+                <label for="new-user-first-name">First name</label>
+                <input id="new-user-first-name" name="firstName" type="text" maxlength="100" required
+                       th:value="${newUserFirstName}">
+                <label for="new-user-last-name">Last name</label>
+                <input id="new-user-last-name" name="lastName" type="text" maxlength="100" required
+                       th:value="${newUserLastName}">
+                <label for="new-user-email">Email address</label>
+                <input id="new-user-email" name="email" type="email" maxlength="254" required
+                       th:value="${newUserEmail}">
+                <label for="new-user-enabled">Enabled</label>
+                <input id="new-user-enabled" name="enabled" type="checkbox" value="true"
+                       th:checked="${newUserEnabled == true}">
+            </div>
+            <div class="dialog-actions">
+                <button class="secondary" type="button" data-cancel-user-form>Cancel</button>
+                <button class="secondary" type="button" data-open-user-roles>Roles...</button>
+                <button type="submit">Add user</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog class="admin-dialog user-form-dialog" id="edit-user-dialog"
+            aria-labelledby="edit-user-dialog-title" th:if="${isAdmin}"
+            closedby="closerequest"
+            th:attr="data-show-on-load=${showEditUserDialog == true}">
+        <h2 id="edit-user-dialog-title">Edit user</h2>
+        <div class="message error" role="alert" th:if="${editUserError != null}" th:text="${editUserError}"></div>
+        <form id="edit-user-form" method="post" th:action="@{/admin/users/update}">
+            <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+            <input type="hidden" name="username" th:value="${editUser != null ? editUser.username : ''}">
+            <div data-user-role-inputs>
+                <input type="hidden" name="roles" th:each="role : ${editUserRoles}" th:value="${role}">
+            </div>
+            <div class="user-form">
+                <label for="edit-user-username">Username</label>
+                <input id="edit-user-username" type="text" readonly
+                       th:value="${editUser != null ? editUser.username : ''}">
+                <label for="edit-user-first-name">First name</label>
+                <input id="edit-user-first-name" name="firstName" type="text" maxlength="100" required
+                       th:value="${editUser != null ? editUser.firstName : ''}">
+                <label for="edit-user-last-name">Last name</label>
+                <input id="edit-user-last-name" name="lastName" type="text" maxlength="100" required
+                       th:value="${editUser != null ? editUser.lastName : ''}">
+                <label for="edit-user-email">Email address</label>
+                <input id="edit-user-email" name="email" type="email" maxlength="254" required
+                       th:value="${editUser != null ? editUser.email : ''}">
+            </div>
+            <div class="dialog-actions">
+                <button class="secondary" type="button" data-cancel-user-form>Cancel</button>
+                <button class="secondary" type="button" data-open-user-roles>Roles...</button>
+                <button type="submit">Save changes</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog class="admin-dialog user-roles-dialog" id="user-roles-dialog"
+            aria-labelledby="user-roles-dialog-title" th:if="${isAdmin}" closedby="closerequest">
+        <h2 id="user-roles-dialog-title">Assign roles</h2>
+        <p id="user-roles-dialog-user"></p>
+        <div class="user-roles-layout">
+            <div class="user-roles-pane">
+                <label for="available-user-roles">Available roles</label>
+                <select id="available-user-roles" multiple size="10" aria-label="Available roles">
+                    <option th:each="role : ${adminRoles}" th:value="${role.name}" th:text="${role.name}">role</option>
+                </select>
+            </div>
+            <div class="user-roles-transfer-buttons">
+                <button type="button" data-add-user-roles aria-label="Add &gt; selected roles">Add &gt;</button>
+                <button class="secondary" type="button" data-remove-user-roles aria-label="&lt; Remove selected roles">&lt; Remove</button>
+            </div>
+            <div class="user-roles-pane">
+                <label for="assigned-user-roles">Assigned roles</label>
+                <select id="assigned-user-roles" multiple size="10" aria-label="Assigned roles"></select>
+            </div>
+        </div>
+        <div class="dialog-actions">
+            <button class="secondary" type="button" data-cancel-user-roles>Cancel</button>
+            <button type="button" data-apply-user-roles>Apply</button>
+        </div>
+    </dialog>
+    <dialog class="admin-dialog user-delete-dialog" id="delete-user-dialog"
+            aria-labelledby="delete-user-dialog-title" th:if="${isAdmin}"
+            th:attr="data-show-on-load=${showDeleteUserDialog == true}">
+        <h2 id="delete-user-dialog-title">Confirm user deletion</h2>
+        <div class="message error" role="alert" th:if="${deleteUserError != null}" th:text="${deleteUserError}"></div>
+        <p>Are you sure you want to delete <strong id="delete-user-name"
+                                                   th:text="${deleteUserUsername != null ? deleteUserUsername : ''}">this user</strong>?</p>
+        <form id="delete-user-form" method="post" th:action="@{/admin/users/delete}">
+            <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+            <input type="hidden" name="username" th:value="${deleteUserUsername != null ? deleteUserUsername : ''}">
+            <div class="dialog-actions">
+                <button class="secondary" type="button" data-cancel-user-delete>Cancel</button>
+                <button class="danger" type="submit">Delete user</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog class="admin-dialog user-delete-dialog" id="disable-user-dialog"
+            aria-labelledby="disable-user-dialog-title" th:if="${isAdmin}">
+        <h2 id="disable-user-dialog-title">Disable user</h2>
+        <p>Are you sure you want to disable <strong id="disable-user-name">this user</strong>?</p>
+        <div class="dialog-actions">
+            <button class="secondary" type="button" data-cancel-user-disable>Cancel</button>
+            <button class="danger" type="button" data-confirm-user-disable>Disable</button>
+        </div>
+    </dialog>
+    <dialog class="admin-dialog roles-list-dialog" id="roles-dialog" aria-labelledby="roles-dialog-title"
+            th:if="${isAdmin}" th:attr="data-show-on-load=${showRolesDialog == true}">
+        <h2 id="roles-dialog-title">Roles</h2>
+        <div class="message error" role="alert" th:if="${adminRolesError != null}"
+             th:text="${adminRolesError}"></div>
+        <button type="button" data-open-create-role>Add new role</button>
+        <div class="users-list roles-list">
+            <table class="users-list-table roles-list-table" aria-label="Roles">
+                <thead>
+                <tr class="users-list-header roles-list-header">
+                    <th scope="col"><span class="visually-hidden">Edit role</span></th>
+                    <th scope="col">Users</th>
+                    <th scope="col"><span class="visually-hidden">Delete role</span></th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Description</th>
+                </tr>
+                </thead>
+                <tbody class="users-list-rows">
+                <tr class="user-list-row role-list-row" data-role-row
+                    th:each="role : ${adminRoles}"
+                    th:attr="data-role-name=${role.name}, data-role-description=${role.description}, data-role-user-count=${role.userCount}">
+                    <td>
+                        <button class="user-row-action" type="button" data-edit-role
+                                th:attr="aria-label=|Edit role ${role.name}|, title=|Edit role ${role.name}|">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                <path d="M4 16.5V20h3.5L18 9.5 14.5 6 4 16.5zm16.7-10.3a1 1 0 0 0 0-1.4l-1.5-1.5a1 1 0 0 0-1.4 0l-1.7 1.7 3.5 3.5 1.1-1.3z"></path>
+                            </svg>
+                        </button>
+                    </td>
+                    <td>
+                        <button class="role-user-count" type="button" data-show-role-users
+                                th:attr="aria-label=|${role.userCount} users assigned to ${role.name}|, title=|Show users assigned to ${role.name}|"
+                                th:text="${role.userCount}">0
+                        </button>
+                    </td>
+                    <td>
+                        <span class="role-delete-placeholder" aria-hidden="true" th:if="${role.name == 'user'}"></span>
+                        <button class="user-row-action user-row-delete" type="button" data-delete-role
+                                th:if="${role.name != 'user'}"
+                                th:disabled="${role.userCount > 0}"
+                                th:classappend="${role.userCount > 0 ? ' user-row-delete-disabled' : ''}"
+                                th:attr="aria-label=|Delete role ${role.name}|, title=${role.userCount > 0 ? 'Cannot delete a role assigned to users' : 'Delete role ' + role.name}">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                <path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"></path>
+                            </svg>
+                        </button>
+                    </td>
+                    <td th:text="${role.name}">role</td>
+                    <td th:text="${role.description}">Role description</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p th:if="${adminRoles != null and adminRoles.isEmpty() and adminRolesError == null}">No roles found.</p>
+        <div class="dialog-actions">
+            <button class="secondary" type="button" data-close-admin-dialog>Close</button>
+        </div>
+    </dialog>
+    <dialog class="admin-dialog roles-users-dialog" id="role-users-dialog"
+            aria-labelledby="role-users-dialog-title" th:if="${isAdmin}" closedby="closerequest">
+        <h2 id="role-users-dialog-title">Users assigned to role</h2>
+        <p id="role-users-dialog-role"></p>
+        <div class="users-list role-users-list">
+            <table class="users-list-table role-users-table" aria-label="Users assigned to role">
+                <thead>
+                <tr class="users-list-header">
+                    <th scope="col">Username</th>
+                    <th scope="col">First name</th>
+                    <th scope="col">Last name</th>
+                    <th scope="col">Email address</th>
+                    <th scope="col">Enabled</th>
+                </tr>
+                </thead>
+                <tbody class="users-list-rows" data-role-users-list></tbody>
+            </table>
+        </div>
+        <p data-no-role-users hidden>No users are assigned to this role.</p>
+        <div class="dialog-actions">
+            <button class="secondary" type="button" data-close-role-users>Close</button>
+        </div>
+    </dialog>
+    <dialog class="admin-dialog user-form-dialog" id="create-role-dialog"
+            aria-labelledby="create-role-dialog-title" th:if="${isAdmin}" closedby="closerequest">
+        <h2 id="create-role-dialog-title">Add new role</h2>
+        <form method="post" th:action="@{/admin/roles/create}">
+            <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+            <div class="user-form">
+                <label for="new-role-name">Name</label>
+                <input id="new-role-name" name="name" type="text" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,63}"
+                       maxlength="64" required>
+                <label for="new-role-description">Description</label>
+                <input id="new-role-description" name="description" type="text" maxlength="255" required>
+            </div>
+            <div class="dialog-actions">
+                <button class="secondary" type="button" data-cancel-role-form>Cancel</button>
+                <button type="submit">Add role</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog class="admin-dialog user-form-dialog" id="edit-role-dialog"
+            aria-labelledby="edit-role-dialog-title" th:if="${isAdmin}" closedby="closerequest">
+        <h2 id="edit-role-dialog-title">Edit role</h2>
+        <form id="edit-role-form" method="post" th:action="@{/admin/roles/update}">
+            <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+            <input type="hidden" name="originalName">
+            <div class="user-form">
+                <label for="edit-role-name">Name</label>
+                <input id="edit-role-name" name="name" type="text" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,63}"
+                       maxlength="64" required>
+                <label for="edit-role-description">Description</label>
+                <input id="edit-role-description" name="description" type="text" maxlength="255" required>
+            </div>
+            <div class="dialog-actions">
+                <button class="secondary" type="button" data-cancel-role-form>Cancel</button>
+                <button type="submit">Save changes</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog class="admin-dialog user-delete-dialog" id="delete-role-dialog"
+            aria-labelledby="delete-role-dialog-title" th:if="${isAdmin}">
+        <h2 id="delete-role-dialog-title">Confirm role deletion</h2>
+        <p>Are you sure you want to delete <strong id="delete-role-name">this role</strong>?</p>
+        <form id="delete-role-form" method="post" th:action="@{/admin/roles/delete}">
+            <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+            <input type="hidden" name="roleName">
+            <div class="dialog-actions">
+                <button class="secondary" type="button" data-cancel-role-delete>Cancel</button>
+                <button class="danger" type="submit">Delete role</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog class="admin-dialog settings-dialog" id="argon2-settings-dialog"
+            aria-labelledby="argon2-settings-dialog-title" th:if="${isAdmin}"
+            th:attr="data-show-on-load=${showArgon2SettingsDialog == true}">
+        <h2 id="argon2-settings-dialog-title">Argon2 settings</h2>
+        <div class="message error" role="alert" th:if="${argon2SettingsError != null}"
+             th:text="${argon2SettingsError}"></div>
+        <form method="post" th:action="@{/admin/settings/argon}">
+            <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+            <div class="settings-form">
+                <label for="argon2-type">Argon2 type</label>
+                <select id="argon2-type" name="argon2_type" required>
+                    <option value="Argon2d" th:selected="${argon2Settings != null and argon2Settings.argon2Type == 'Argon2d'}">Argon2d</option>
+                    <option value="Argon2i" th:selected="${argon2Settings != null and argon2Settings.argon2Type == 'Argon2i'}">Argon2i</option>
+                    <option value="Argon2id" th:selected="${argon2Settings != null and argon2Settings.argon2Type == 'Argon2id'}">Argon2id</option>
+                </select>
+                <label for="argon2-version">Argon2 version</label>
+                <select id="argon2-version" name="argon2_version" required>
+                    <option value="v1.0" th:selected="${argon2Settings != null and argon2Settings.argon2Version == 'v1.0'}">v1.0</option>
+                    <option value="v1.3" th:selected="${argon2Settings != null and argon2Settings.argon2Version == 'v1.3'}">v1.3</option>
+                </select>
+                <label for="argon2-iterations">Iterations</label>
+                <input id="argon2-iterations" name="argon2_iterations" type="number" min="1" required
+                       th:value="${argon2Settings != null ? argon2Settings.argon2Iterations : ''}">
+                <label for="argon2-memory-limit">Memory limit (KB)</label>
+                <input id="argon2-memory-limit" name="argon2_memory_limit" type="number" min="1" required
+                       th:value="${argon2Settings != null ? argon2Settings.argon2MemoryLimit : ''}">
+                <label for="argon2-parallelism">Parallelism</label>
+                <input id="argon2-parallelism" name="argon2_parallelism" type="number" min="1" required
+                       th:value="${argon2Settings != null ? argon2Settings.argon2Parallelism : ''}">
+                <label for="argon2-salt-length">Salt length</label>
+                <input id="argon2-salt-length" name="argon2_salt_length" type="number" min="1" required
+                       th:value="${argon2Settings != null ? argon2Settings.argon2SaltLength : ''}">
+                <label for="argon2-hash-length">Hash length</label>
+                <input id="argon2-hash-length" name="argon2_hash_length" type="number" min="1" required
+                       th:value="${argon2Settings != null ? argon2Settings.argon2HashLength : ''}">
+                <label for="argon2-character-set">Character set</label>
+                <input id="argon2-character-set" name="argon2_character_set" type="text" maxlength="64" required
+                       th:value="${argon2Settings != null ? argon2Settings.argon2CharacterSet : ''}">
+            </div>
+            <div class="dialog-actions">
+                <button class="secondary" type="button" data-cancel-settings>Cancel</button>
+                <button type="submit">Save</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog class="admin-dialog settings-dialog" id="password-rules-dialog"
+            aria-labelledby="password-rules-dialog-title" th:if="${isAdmin}"
+            th:attr="data-show-on-load=${showPasswordValidationSettingsDialog == true}">
+        <h2 id="password-rules-dialog-title">Password Rules</h2>
+        <div class="message error" role="alert" th:if="${passwordValidationSettingsError != null}"
+             th:text="${passwordValidationSettingsError}"></div>
+        <form method="post" th:action="@{/admin/settings/password-validation}">
+            <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+            <div class="settings-form">
+                <label for="minimum-password-length">Minimum password length</label>
+                <input id="minimum-password-length" name="minimum_password_length" type="number" min="8" required
+                       th:value="${passwordValidationSettings != null ? passwordValidationSettings.minimumPasswordLength : ''}">
+                <label for="maximum-password-length">Maximum password length</label>
+                <input id="maximum-password-length" name="maximum_password_length" type="number" min="15" required
+                       th:value="${passwordValidationSettings != null ? passwordValidationSettings.maximumPasswordLength : ''}">
+                <label for="minimum-lowercase-characters">Minimum lowercase characters</label>
+                <input id="minimum-lowercase-characters" name="minimum_lowercase_characters" type="number" min="1" required
+                       th:value="${passwordValidationSettings != null ? passwordValidationSettings.minimumLowercaseCharacters : ''}">
+                <label for="minimum-uppercase-characters">Minimum uppercase characters</label>
+                <input id="minimum-uppercase-characters" name="minimum_uppercase_characters" type="number" min="1" required
+                       th:value="${passwordValidationSettings != null ? passwordValidationSettings.minimumUppercaseCharacters : ''}">
+                <label for="minimum-numeric-characters">Minimum numeric characters</label>
+                <input id="minimum-numeric-characters" name="minimum_numeric_characters" type="number" min="1" required
+                       th:value="${passwordValidationSettings != null ? passwordValidationSettings.minimumNumericCharacters : ''}">
+                <label for="minimum-special-characters">Minimum special characters</label>
+                <input id="minimum-special-characters" name="minimum_special_characters" type="number" min="1" required
+                       th:value="${passwordValidationSettings != null ? passwordValidationSettings.minimumSpecialCharacters : ''}">
+                <label for="lower-case-characters">Lowercase characters</label>
+                <input id="lower-case-characters" name="lower_case_characters" type="text" required
+                       th:value="${passwordValidationSettings != null ? passwordValidationSettings.lowerCaseCharacters : ''}">
+                <label for="upper-case-characters">Uppercase characters</label>
+                <input id="upper-case-characters" name="upper_case_characters" type="text" required
+                       th:value="${passwordValidationSettings != null ? passwordValidationSettings.upperCaseCharacters : ''}">
+                <label for="digits-characters">Numeric characters</label>
+                <input id="digits-characters" name="digits_characters" type="text" required
+                       th:value="${passwordValidationSettings != null ? passwordValidationSettings.digitsCharacters : ''}">
+                <label for="symbols-characters">Special characters</label>
+                <input id="symbols-characters" name="symbols_characters" type="text" required
+                       th:value="${passwordValidationSettings != null ? passwordValidationSettings.symbolsCharacters : ''}">
+            </div>
+            <div class="dialog-actions">
+                <button class="secondary" type="button" data-cancel-settings>Cancel</button>
+                <button type="submit">Save</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog class="unsaved-changes-dialog" id="unsaved-changes-dialog"
+            aria-labelledby="unsaved-changes-dialog-title" th:if="${isAdmin}">
+        <h2 id="unsaved-changes-dialog-title">Unsaved changes</h2>
+        <p>You have unsaved changes. Discard them?</p>
+        <div class="dialog-actions">
+            <button class="secondary" type="button" data-keep-editing>Keep editing</button>
+            <button type="button" data-discard-settings>Discard changes</button>
+        </div>
+    </dialog>
     <dialog class="logout-dialog" id="logout-confirmation"
             aria-labelledby="logout-dialog-title" th:if="${headerUsername != null}">
         <h2 id="logout-dialog-title">Confirm logout</h2>

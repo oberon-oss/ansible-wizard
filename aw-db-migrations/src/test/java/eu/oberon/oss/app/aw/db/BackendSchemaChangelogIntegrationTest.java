@@ -223,11 +223,12 @@ class BackendSchemaChangelogIntegrationTest {
     }
 
     private static void assertAuthChangelog(Connection connection) throws SQLException {
-        assertEquals(5, queryInt(connection,
+        assertEquals(6, queryInt(connection,
                 "SELECT COUNT(*) FROM public.databasechangelog WHERE author = 'TigerLilly64' " +
                         "AND target_database = 'db_auth' " +
                         "AND id IN ('auth-create-users-and-roles', 'auth-create-security-settings', " +
                         "'auth-update-argon2-character-set', 'auth-create-user-profiles', " +
+                        "'auth-add-role-description', " +
                         "'auth-add-nine-to-password-digits') " +
                         "AND filename LIKE 'db/changelog-auth/%'"));
     }
@@ -275,6 +276,10 @@ class BackendSchemaChangelogIntegrationTest {
         assertEquals(255, queryInt(connection,
                 "SELECT character_maximum_length FROM information_schema.columns WHERE table_schema = 'public' " +
                         "AND table_name = 'auth_users' AND column_name = 'password_hash'"));
+        assertEquals(1, queryInt(connection,
+                "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' " +
+                        "AND table_name = 'auth_roles' AND column_name = 'description' " +
+                        "AND character_maximum_length = 255 AND is_nullable = 'NO'"));
         assertEquals(2, queryInt(connection,
                 "SELECT COUNT(*) FROM information_schema.table_constraints WHERE table_schema = 'public' " +
                         "AND table_name = 'auth_user_roles' AND constraint_type = 'FOREIGN KEY'"));

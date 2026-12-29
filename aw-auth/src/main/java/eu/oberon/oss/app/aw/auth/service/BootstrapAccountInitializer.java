@@ -16,7 +16,9 @@ public class BootstrapAccountInitializer implements ApplicationRunner {
 
     private static final String BOOTSTRAP_USERNAME = "aw-admin";
     private static final String USER_ROLE = "user";
+    private static final String USER_ROLE_DESCRIPTION = "Standard user";
     private static final String USER_ADMIN_ROLE = "user-admin";
+    private static final String USER_ADMIN_ROLE_DESCRIPTION = "Manages users and authentication settings";
 
     private final AuthUserRepository authUserRepository;
     private final PasswordEncoder passwordEncoder;
@@ -38,8 +40,8 @@ public class BootstrapAccountInitializer implements ApplicationRunner {
         if (bootstrapPassword.isBlank()) {
             throw new IllegalStateException("The bootstrap password must not be blank");
         }
-        authUserRepository.ensureRole(USER_ROLE);
-        authUserRepository.ensureRole(USER_ADMIN_ROLE);
+        authUserRepository.ensureRole(USER_ROLE, USER_ROLE_DESCRIPTION);
+        authUserRepository.ensureRole(USER_ADMIN_ROLE, USER_ADMIN_ROLE_DESCRIPTION);
         if (!authUserRepository.existsByUsername(BOOTSTRAP_USERNAME)) {
             authUserRepository.createUser(BOOTSTRAP_USERNAME, passwordEncoder.encode(bootstrapPassword),
                     true, true, List.of(USER_ADMIN_ROLE));

@@ -3,6 +3,7 @@ package eu.oberon.oss.app.aw.auth.controller;
 import eu.oberon.oss.app.aw.auth.PassayPasswordValidator;
 import eu.oberon.oss.app.aw.auth.config.AuthSecurityConfiguration;
 import eu.oberon.oss.app.aw.auth.config.ConfiguredArgon2PasswordEncoder;
+import eu.oberon.oss.app.aw.auth.model.AuthRole;
 import eu.oberon.oss.app.aw.auth.model.AuthUser;
 import eu.oberon.oss.app.aw.auth.model.AuthUserProfile;
 import eu.oberon.oss.app.aw.auth.repository.AuthUserProfileRepository;
@@ -98,6 +99,9 @@ class AuthSecurityIntegrationTest {
         when(authUserRepository.createUser(anyString(), anyString(), anyBoolean(), anyBoolean(), anyList()))
                 .thenReturn(2L);
         when(authUserRepository.findRoleNames()).thenReturn(List.of("user", "user-admin"));
+        when(authUserRepository.findAllRoles()).thenReturn(List.of(
+                new AuthRole("user", "Standard user", 2),
+                new AuthRole("user-admin", "Manages users and authentication settings", 1)));
         mockMvc = MockMvcBuilders.webAppContextSetup(context)
                 .apply(springSecurity())
                 .build();
@@ -147,7 +151,10 @@ class AuthSecurityIntegrationTest {
                 .andExpect(status().isOk());
         mockMvc.perform(get("/auth/roles").header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0]").value("user"));
+                .andExpect(jsonPath("$[0].name").value("user"))
+                .andExpect(jsonPath("$[0].description").value("Standard user"))
+                .andExpect(jsonPath("$[0].userCount").value(2))
+                .andExpect(jsonPath("$[1].userCount").value(1));
     }
 
     @Test
@@ -253,6 +260,21 @@ class AuthSecurityIntegrationTest {
         verify(authUserRepository).createUser(eq("created"), anyString(), eq(true), eq(true), eq(List.of("user")));
         verify(authUserProfileRepository).createProfile(2L,
                 new AuthUserProfile("Ada", "Lovelace", "ada@example.org"));
+
+        when(authUserRepository.findByUsername("created-disabled"))
+                .thenReturn(Optional.of(new AuthUser(3, "created-disabled", PASSWORD_HASH, false, true,
+                        List.of("user"))));
+        mockMvc.perform(post("/auth/users")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .header("username", "created-disabled")
+                        .header("password", "Initial-password-123!")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"firstName\":\"Ada\",\"lastName\":\"Lovelace\","
+                                + "\"email\":\"ada@example.org\",\"enabled\":false}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.enabled").value(false));
+        verify(authUserRepository).createUser(eq("created-disabled"), anyString(), eq(false), eq(true),
+                eq(List.of("user")));
 
         mockMvc.perform(put("/auth/users/member")
                         .header("Authorization", "Bearer " + adminToken)

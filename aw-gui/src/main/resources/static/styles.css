@@ -85,6 +85,11 @@ body {
     box-shadow: 0 0.5rem 1.5rem #17203333;
 }
 
+.user-menu-dropdown a,
+.user-menu-dropdown button {
+    white-space: nowrap;
+}
+
 .logout-menu-item {
     display: flex;
     align-items: center;
@@ -104,7 +109,20 @@ body {
     text-decoration: none;
 }
 
+.account-area .personal-settings-menu-item {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0.65rem 0.75rem;
+    border: 0;
+    color: #172033;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+}
+
 .change-password-menu-item:hover,
+.personal-settings-menu-item:hover,
 .logout-menu-item:hover {
     background: #f2f5fa;
 }
@@ -118,6 +136,52 @@ body {
     stroke-linecap: round;
     stroke-linejoin: round;
     stroke-width: 1.8;
+}
+
+.admin-sidebar {
+    position: fixed;
+    z-index: 3;
+    top: 4.25rem;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    box-sizing: border-box;
+    width: 12rem;
+    padding: 1rem 0.75rem;
+    background: white;
+    box-shadow: 0.15rem 0 0.6rem #1720331a;
+}
+
+.admin-sidebar button {
+    margin: 0;
+    color: #172033;
+    background: transparent;
+    text-align: left;
+}
+
+.admin-sidebar button:hover {
+    background: #f2f5fa;
+}
+
+.admin-config-menu,
+.admin-subitems {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.admin-subitems {
+    padding-left: 0.75rem;
+}
+
+.admin-subitems[hidden] {
+    display: none;
+}
+
+.admin-subitems button {
+    font-size: 0.9rem;
 }
 
 .card {
@@ -301,6 +365,355 @@ button:disabled {
     box-shadow: 0 1rem 3rem #17203355;
 }
 
+.profile-settings-dialog {
+    width: min(100% - 2rem, 26rem);
+    padding: 1.5rem;
+    border: 0;
+    border-radius: 0.75rem;
+    color: #172033;
+    box-shadow: 0 1rem 3rem #17203355;
+}
+
+.profile-settings-dialog::backdrop {
+    background: #17203388;
+}
+
+.profile-settings-dialog h2 {
+    margin-top: 0;
+}
+
+.admin-dialog {
+    width: min(100% - 2rem, 26rem);
+    padding: 1.5rem;
+    border: 0;
+    border-radius: 0.75rem;
+    color: #172033;
+    box-shadow: 0 1rem 3rem #17203355;
+}
+
+.admin-dialog::backdrop {
+    background: #17203388;
+}
+
+.admin-dialog h2 {
+    margin-top: 0;
+}
+
+.users-list-dialog,
+.roles-list-dialog {
+    box-sizing: border-box;
+    width: min(100% - 2rem, 76rem);
+}
+
+.roles-list-dialog {
+    width: min(100% - 2rem, 50rem);
+}
+
+.roles-users-dialog {
+    box-sizing: border-box;
+    width: min(100% - 2rem, 76rem);
+}
+
+.users-list {
+    margin-top: 1rem;
+    overflow-x: auto;
+}
+
+.users-list-table {
+    width: 100%;
+    min-width: 65rem;
+    border-collapse: separate;
+    border-spacing: 0 0.35rem;
+    table-layout: fixed;
+}
+
+.users-list-table th,
+.users-list-table td {
+    padding: 0.65rem 0.75rem;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.users-list-table th:first-child,
+.users-list-table td:first-child {
+    width: 8rem;
+}
+
+.roles-list-table {
+    min-width: 35rem;
+}
+
+.roles-list-table th:first-child,
+.roles-list-table td:first-child,
+.roles-list-table th:nth-child(3),
+.roles-list-table td:nth-child(3) {
+    width: 2.4rem;
+}
+
+.roles-list-table th:nth-child(2),
+.roles-list-table td:nth-child(2) {
+    width: 3.5rem;
+}
+
+.roles-list-table th:nth-child(4),
+.roles-list-table td:nth-child(4) {
+    width: 8rem;
+}
+
+.roles-list-table th:nth-child(5),
+.roles-list-table td:nth-child(5) {
+    width: 14rem;
+}
+
+.role-users-table {
+    min-width: 48rem;
+}
+
+.users-list-header,
+.roles-list-header {
+    color: #4c5870;
+    font-weight: 700;
+}
+
+.user-list-row td {
+    border-top: 1px solid #d5dce7;
+    border-bottom: 1px solid #d5dce7;
+    color: #172033;
+    background: white;
+    font-weight: 400;
+}
+
+.user-list-row td:first-child {
+    border-left: 1px solid #d5dce7;
+}
+
+.user-list-row td:last-child {
+    border-right: 1px solid #d5dce7;
+}
+
+.user-list-row:hover td {
+    background: #f2f5fa;
+}
+
+.user-row-actions {
+    display: flex;
+    align-items: stretch;
+    gap: 0.35rem;
+}
+
+.roles-list-table .user-row-action {
+    width: 100%;
+    min-width: 0;
+}
+
+.role-user-count {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0.35rem;
+    color: #172033;
+    background: #e4e9f1;
+    font-weight: 600;
+    text-align: center;
+}
+
+.role-user-count:hover {
+    background: #d5dce7;
+}
+
+.user-row-status-form {
+    display: contents;
+}
+
+.user-row-action {
+    box-sizing: border-box;
+    display: grid;
+    flex: 0 0 2.4rem;
+    place-items: center;
+    width: 2.4rem;
+    min-width: 2.4rem;
+    margin: 0;
+    padding: 0.45rem;
+    border-radius: 0.25rem;
+    color: #172033;
+    background: #e4e9f1;
+}
+
+.user-row-action:hover {
+    background: #d5dce7;
+}
+
+.user-row-action svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: currentColor;
+}
+
+.user-row-delete {
+    color: #9f1d16;
+    background: #fde8e7;
+}
+
+.user-row-delete:hover {
+    background: #f9d5d3;
+}
+
+.user-row-delete-disabled,
+.user-row-delete-disabled:hover {
+    color: #4b5563;
+    background: #e5e7eb;
+    cursor: not-allowed;
+}
+
+.user-row-enabled {
+    color: #176b35;
+    background: #e4f5e8;
+}
+
+.user-row-enabled:hover {
+    background: #d1eed8;
+}
+
+.user-row-disabled {
+    color: #4b5563;
+    background: #e5e7eb;
+}
+
+.user-row-disabled:hover {
+    background: #d1d5db;
+}
+
+.user-form-dialog {
+    box-sizing: border-box;
+    width: min(100% - 2rem, 38rem);
+}
+
+.user-form {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.3fr);
+    align-items: center;
+    gap: 0.75rem 1rem;
+}
+
+.user-form label {
+    text-align: right;
+}
+
+.user-form input[type="checkbox"] {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    justify-self: start;
+}
+
+.user-roles-dialog {
+    box-sizing: border-box;
+    width: min(100% - 2rem, 52rem);
+}
+
+.user-roles-dialog h2 {
+    margin-top: 0;
+}
+
+.user-roles-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+}
+
+.user-roles-pane {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.user-roles-pane label {
+    font-weight: 700;
+}
+
+.user-roles-pane select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 0.4rem;
+    font: inherit;
+}
+
+.user-roles-transfer-buttons {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.user-roles-transfer-buttons button {
+    min-width: 6rem;
+}
+
+.user-delete-dialog {
+    box-sizing: border-box;
+    width: min(100% - 2rem, 32rem);
+}
+
+.danger {
+    color: white;
+    background: #b42318;
+}
+
+.settings-dialog {
+    box-sizing: border-box;
+    width: min(100% - 2rem, 42rem);
+}
+
+.unsaved-changes-dialog {
+    width: min(100% - 2rem, 26rem);
+    padding: 1.5rem;
+    border: 0;
+    border-radius: 0.75rem;
+    color: #172033;
+    box-shadow: 0 1rem 3rem #17203355;
+}
+
+.unsaved-changes-dialog::backdrop {
+    background: #17203388;
+}
+
+.unsaved-changes-dialog h2 {
+    margin-top: 0;
+}
+
+.settings-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    align-items: center;
+    gap: 0.75rem 1rem;
+}
+
+.settings-form label {
+    text-align: right;
+}
+
+.settings-form input,
+.settings-form select {
+    min-width: 0;
+}
+
+.settings-form select {
+    font: inherit;
+    padding: 0.4rem 0.5rem;
+}
+
 .logout-dialog::backdrop {
     background: #17203388;
 }
@@ -326,6 +739,35 @@ button:disabled {
 
 .logout-confirm {
     background: #b42318;
+}
+
+@media (max-width: 640px) {
+    .admin-sidebar {
+        right: 0;
+        bottom: auto;
+        width: auto;
+        flex-direction: row;
+        overflow-x: auto;
+        padding: 0.35rem 0.5rem;
+    }
+
+    .user-form {
+        grid-template-columns: 1fr;
+        gap: 0.4rem;
+    }
+
+    .user-form label {
+        text-align: left;
+    }
+
+    .user-roles-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .user-roles-transfer-buttons {
+        display: flex;
+        justify-content: center;
+    }
 }
 
 .error {

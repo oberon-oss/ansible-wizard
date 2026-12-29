@@ -33,8 +33,8 @@ class BootstrapAccountInitializerTest {
         verify(repository).createUser(eq("aw-admin"), passwordHash.capture(), eq(true), eq(true),
                 eq(List.of("user-admin")));
         assertTrue(passwordEncoder.matches(BOOTSTRAP_PASSWORD, passwordHash.getValue()));
-        verify(repository).ensureRole("user");
-        verify(repository).ensureRole("user-admin");
+        verify(repository).ensureRole("user", "Standard user");
+        verify(repository).ensureRole("user-admin", "Manages users and authentication settings");
     }
 
     @Test
@@ -59,7 +59,7 @@ class BootstrapAccountInitializerTest {
         Assertions.assertDoesNotThrow(() -> initializer.run(
                 new DefaultApplicationArguments("--" + ResetAdminPasswordCommand.OPTION_NAME)));
 
-        verify(repository, never()).ensureRole(anyString());
+        verify(repository, never()).ensureRole(anyString(), anyString());
         verify(repository, never()).existsByUsername("aw-admin");
     }
 
