@@ -959,10 +959,10 @@ public class LoginController {
     }
 
     private static String profileError(int status) {
-        return switch (status) {
-            case 400 -> "Enter your first name, last name, and a valid email address.";
-            default -> "Could not save your profile. Please try again.";
-        };
+        if (status == 400) {
+            return "Enter your first name, last name, and a valid email address.";
+        }
+        return "Could not save your profile. Please try again.";
     }
 
     private static String safeUsername(String username) {
