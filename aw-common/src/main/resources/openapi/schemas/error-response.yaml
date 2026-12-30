@@ -1,0 +1,24 @@
+type: object
+additionalProperties: false
+required:
+    - status
+    - severity
+    - correlationId
+    - message
+properties:
+    status:
+        type: integer
+        format: int32
+        minimum: 400
+        maximum: 599
+    severity:
+        type: string
+        enum:
+            - WARNING
+            - ERROR
+    correlationId:
+        type: string
+        format: uuid
+    message:
+        type: string
+        minLength: 1

@@ -26,11 +26,11 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/AnsibleUserPage'
                 400:
-                    description: Invalid pagination parameters
+                    $ref: '#/components/responses/Error'
                 401:
-                    description: Unauthorized
+                    $ref: '#/components/responses/Error'
                 500:
-                    description: Internal server error
+                    $ref: '#/components/responses/Error'
         post:
             tags:
                 - ansible-user
@@ -48,17 +48,17 @@ paths:
                                 type: string
                                 format: uri
                 400:
-                    description: Bad request
+                    $ref: '#/components/responses/Error'
                 401:
-                    description: Unauthorized
+                    $ref: '#/components/responses/Error'
                 403:
-                    description: Forbidden
+                    $ref: '#/components/responses/Error'
                 409:
-                    description: Ansible user already exists
+                    $ref: '#/components/responses/Error'
                 500:
-                    description: Internal server error
+                    $ref: '#/components/responses/Error'
                 503:
-                    description: Service unavailable
+                    $ref: '#/components/responses/Error'
     /api/v1/ansible-user/{id}:
         get:
             tags:
@@ -80,17 +80,17 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/AnsibleUser'
                 404:
-                    description: Ansible user not found
+                    $ref: '#/components/responses/Error'
                 401:
-                    description: Unauthorized
+                    $ref: '#/components/responses/Error'
                 403:
-                    description: Forbidden
+                    $ref: '#/components/responses/Error'
                 400:
-                    description: Invalid request
+                    $ref: '#/components/responses/Error'
                 500:
-                    description: Internal server error
+                    $ref: '#/components/responses/Error'
                 503:
-                    description: Service unavailable
+                    $ref: '#/components/responses/Error'
         put:
             tags:
                 - ansible-user
@@ -114,23 +114,23 @@ paths:
                             schema:
                                 type: string
                 422:
-                    description: The provided Ansible user data is invalid
+                    $ref: '#/components/responses/Error'
                 409:
-                    description: An Ansible user with the requested name already exists
+                    $ref: '#/components/responses/Error'
                 412:
-                    description: The Ansible user has changed since the supplied If-Match entity tag was issued
+                    $ref: '#/components/responses/Error'
                 404:
-                    description: Ansible user not found
+                    $ref: '#/components/responses/Error'
                 401:
-                    description: Unauthorized
+                    $ref: '#/components/responses/Error'
                 403:
-                    description: Forbidden
+                    $ref: '#/components/responses/Error'
                 400:
-                    description: Invalid request
+                    $ref: '#/components/responses/Error'
                 500:
-                    description: Internal server error
+                    $ref: '#/components/responses/Error'
                 503:
-                    description: Service unavailable
+                    $ref: '#/components/responses/Error'
         delete:
             tags:
                 - ansible-user
@@ -142,17 +142,17 @@ paths:
                 204:
                     description: Ansible successfully removed.
                 404:
-                    description: Ansible user not found
+                    $ref: '#/components/responses/Error'
                 401:
-                    description: Unauthorized
+                    $ref: '#/components/responses/Error'
                 403:
-                    description: Forbidden
+                    $ref: '#/components/responses/Error'
                 400:
-                    description: Invalid request
+                    $ref: '#/components/responses/Error'
                 500:
-                    description: Internal server error
+                    $ref: '#/components/responses/Error'
                 503:
-                    description: Service unavailable
+                    $ref: '#/components/responses/Error'
 ###---###---###---###---###---###---###---###---###---###---###---###---###---###---###---###
 components:
     securitySchemes:
@@ -203,9 +203,41 @@ components:
                     schema:
                         $ref: '#/components/schemas/AnsibleUser'
     schemas:
+        ErrorResponse:
+            type: object
+            additionalProperties: false
+            required:
+                - status
+                - severity
+                - correlationId
+                - message
+            properties:
+                status:
+                    type: integer
+                    format: int32
+                    minimum: 400
+                    maximum: 599
+                severity:
+                    type: string
+                    enum:
+                        - WARNING
+                        - ERROR
+                correlationId:
+                    type: string
+                    format: uuid
+                message:
+                    type: string
+                    minLength: 1
         AnsibleUser:
             $ref: './schemas/ansible-user.yaml'
         AnsibleUserSummary:
             $ref: './schemas/ansible-user-summary.yaml'
         AnsibleUserPage:
             $ref: './schemas/ansible-user-page.yaml'
+    responses:
+        Error:
+            description: Error details.
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/ErrorResponse'

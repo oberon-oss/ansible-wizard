@@ -6,6 +6,8 @@ import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import eu.oberon.oss.app.aw.auth.repository.AuthUserRepository;
 import eu.oberon.oss.app.aw.auth.repository.SettingsRepository;
 import eu.oberon.oss.app.aw.auth.service.DatabaseUserDetailsService;
+import eu.oberon.oss.app.aw.errorhandling.RestAccessDeniedHandler;
+import eu.oberon.oss.app.aw.errorhandling.RestAuthenticationEntryPoint;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -112,7 +114,8 @@ public class AuthSecurityConfiguration {
     }
 
     @Bean
-    SecurityFilterChain authSecurityFilterChain(HttpSecurity http) {
+    SecurityFilterChain authSecurityFilterChain(HttpSecurity http, RestAuthenticationEntryPoint authenticationEntryPoint,
+                                                RestAccessDeniedHandler accessDeniedHandler) {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
@@ -120,6 +123,9 @@ public class AuthSecurityConfiguration {
                 .logout(AbstractHttpConfigurer::disable)
                 .requestCache(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(authenticationEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET,
@@ -140,8 +146,10 @@ public class AuthSecurityConfiguration {
                         .hasRole("user-admin")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(
-                        resourceServer ->
-                                resourceServer.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
+                        resourceServer -> resourceServer
+                                .authenticationEntryPoint(authenticationEntryPoint)
+                                .accessDeniedHandler(accessDeniedHandler)
+                                .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
                 .build();
     }
 

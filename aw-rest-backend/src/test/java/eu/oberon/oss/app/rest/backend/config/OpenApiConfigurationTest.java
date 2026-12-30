@@ -93,7 +93,34 @@ class OpenApiConfigurationTest {
             assertEquals(3, operationCount(paths.path(ITEM_PATH)));
             paths.elements().forEachRemaining(pathItem -> pathItem.elements()
                     .forEachRemaining(operation -> assertEffectivelySecured(openApi, operation)));
+            assertErrorResponseContract(openApi);
         }
+    }
+
+    private static void assertErrorResponseContract(JsonNode openApi) throws Exception {
+        JsonNode commonSchema;
+        try (InputStream schema = new ClassPathResource("openapi/schemas/error-response.yaml").getInputStream()) {
+            commonSchema = Yaml.mapper().readTree(schema);
+        }
+        assertEquals(commonSchema, openApi.path("components").path("schemas").path("ErrorResponse"));
+
+        openApi.path("paths").elements().forEachRemaining(pathItem -> pathItem.elements().forEachRemaining(operation -> {
+            JsonNode responses = operation.path("responses");
+            responses.fields().forEachRemaining(responseEntry -> {
+                int statusCode = Integer.parseInt(responseEntry.getKey());
+                if (statusCode < 400) {
+                    return;
+                }
+                JsonNode response = responseEntry.getValue();
+                if (response.has("$ref")) {
+                    String responseName = response.path("$ref").asText().substring("#/components/responses/".length());
+                    response = openApi.path("components").path("responses").path(responseName);
+                }
+                assertEquals("#/components/schemas/ErrorResponse",
+                        response.path("content").path("application/json").path("schema").path("$ref").asText(),
+                        "Error response " + responseEntry.getKey() + " must use the shared schema");
+            });
+        }));
     }
 
     private static void assertBearerScheme(JsonNode openApi) {

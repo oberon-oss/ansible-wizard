@@ -1,1 +1,2 @@
 eu.oberon.oss.app.aw.pagination.PaginationAutoConfiguration
+eu.oberon.oss.app.aw.errorhandling.ErrorHandlingAutoConfiguration

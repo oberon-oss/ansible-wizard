@@ -3,6 +3,7 @@ package eu.oberon.oss.app.rest.backend.config;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
+import eu.oberon.oss.app.aw.errorhandling.ErrorHandlingAutoConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringJUnitConfig(SecurityConfigurationTest.TestConfiguration.class)
 @WebAppConfiguration
@@ -66,7 +67,12 @@ class SecurityConfigurationTest {
     @Test
     void rejectsUnauthenticatedRequests() throws Exception {
         mockMvc.perform(post("/secured"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith("application/json"))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.severity").value("WARNING"))
+                .andExpect(jsonPath("$.correlationId").isNotEmpty())
+                .andExpect(header().exists("X-Correlation-ID"));
     }
 
     @Test
@@ -108,7 +114,10 @@ class SecurityConfigurationTest {
     void rejectsTokensRequiringPasswordChangeFromBackendEndpoints() throws Exception {
         mockMvc.perform(get("/secured").header("Authorization", "Bearer " + token(KEY_PAIR, ISSUER, AUDIENCE,
                         "test-user", Instant.now().plusSeconds(120), true)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.severity").value("WARNING"))
+                .andExpect(jsonPath("$.correlationId").isNotEmpty());
     }
 
     @Test
@@ -142,7 +151,7 @@ class SecurityConfigurationTest {
 
     @Configuration
     @EnableWebMvc
-    @Import(SecurityConfiguration.class)
+    @Import({SecurityConfiguration.class, ErrorHandlingAutoConfiguration.class})
     static class TestConfiguration {
 
         @Bean

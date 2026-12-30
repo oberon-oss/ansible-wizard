@@ -13,6 +13,7 @@ import eu.oberon.oss.app.aw.auth.service.AuthenticationService;
 import eu.oberon.oss.app.aw.auth.service.PasswordValidatorSettingsValidator;
 import eu.oberon.oss.app.aw.auth.service.SettingsService;
 import eu.oberon.oss.app.aw.auth.service.UserAccountService;
+import eu.oberon.oss.app.aw.errorhandling.ErrorHandlingAutoConfiguration;
 import generated.eu.oberon.oss.app.aw.auth.model.Argon2SettingsDto;
 import generated.eu.oberon.oss.app.aw.auth.model.PasswordValidatorParametersDto;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,6 +38,7 @@ import java.security.KeyPairGenerator;
 import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -45,8 +47,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringJUnitConfig(AuthSecurityIntegrationTest.TestConfiguration.class)
 @WebAppConfiguration
@@ -123,7 +124,11 @@ class AuthSecurityIntegrationTest {
         mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"admin\",\"password\":\"" + PASSWORD + "\"}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.severity").value("WARNING"))
+                .andExpect(jsonPath("$.correlationId").isNotEmpty())
+                .andExpect(header().exists("X-Correlation-ID"));
     }
 
     @Test
@@ -155,6 +160,27 @@ class AuthSecurityIntegrationTest {
                 .andExpect(jsonPath("$[0].description").value("Standard user"))
                 .andExpect(jsonPath("$[0].userCount").value(2))
                 .andExpect(jsonPath("$[1].userCount").value(1));
+    }
+
+    @Test
+    void securityFilterErrorsUseTheSharedErrorResponse() throws Exception {
+        mockMvc.perform(get("/auth/users"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.severity").value("WARNING"))
+                .andExpect(jsonPath("$.correlationId").isNotEmpty())
+                .andExpect(header().exists("X-Correlation-ID"))
+                .andExpect(result -> assertEquals(UUID.fromString(result.getResponse().getHeader("X-Correlation-ID")),
+                        UUID.fromString(com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(),
+                                "$.correlationId"))));
+
+        String userToken = login("bootstrap");
+        mockMvc.perform(get("/auth/users").header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.severity").value("WARNING"))
+                .andExpect(jsonPath("$.correlationId").isNotEmpty());
     }
 
     @Test
@@ -356,8 +382,7 @@ class AuthSecurityIntegrationTest {
     @Import({AuthSecurityConfiguration.class, AuthController.class, UserManagementController.class,
             PasswordController.class, UserProfileController.class, SettingsController.class, AuthenticationService.class,
             SettingsService.class, PasswordValidatorSettingsValidator.class, PassayPasswordValidator.class,
-            UserAccountService.class,
-            AuthenticationExceptionHandler.class})
+            UserAccountService.class, ErrorHandlingAutoConfiguration.class})
     static class TestConfiguration {
 
         @Bean

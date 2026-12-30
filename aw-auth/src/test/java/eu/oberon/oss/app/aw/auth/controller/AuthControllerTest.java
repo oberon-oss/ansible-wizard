@@ -5,6 +5,8 @@ import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import eu.oberon.oss.app.aw.auth.service.AuthenticationService;
+import eu.oberon.oss.app.aw.errorhandling.DefaultExceptionHandler;
+import eu.oberon.oss.app.aw.errorhandling.ErrorResponseFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -60,7 +62,7 @@ class AuthControllerTest {
         var authenticationService = new AuthenticationService(authenticationManager, jwtEncoder,
                 Clock.fixed(NOW, ZoneOffset.UTC), "ansible-wizard-auth", "ansible-wizard-api", 900);
         mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(authenticationService))
-                .setControllerAdvice(new AuthenticationExceptionHandler())
+                .setControllerAdvice(new DefaultExceptionHandler(new ErrorResponseFactory()))
                 .build();
         jwtDecoder = NimbusJwtDecoder.withPublicKey((RSAPublicKey) KEY_PAIR.getPublic()).build();
     }
