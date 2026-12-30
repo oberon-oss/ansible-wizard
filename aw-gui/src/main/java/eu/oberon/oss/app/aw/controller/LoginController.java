@@ -26,6 +26,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.regex.Pattern;
 
+@SuppressWarnings("DuplicatedCode") // further reduction of the above code would require significant changes to the codebase and confuse more than clear up
 @Controller
 public class LoginController {
 
@@ -294,18 +295,9 @@ public class LoginController {
                              Model model) {
         AdminUserForm userForm = new AdminUserForm(username, firstName, lastName, email, enabled, roles);
         HttpSession session = request.getSession(false);
-        if (!isAuthenticated(session)) {
-            return LOGIN_REDIRECT;
-        }
-        if (isPasswordChangeRequired(session)) {
-            return PASSWORD_CHANGE_REDIRECT;
-        }
-        if (isProfileCompletionRequired(session)) {
-            return PROFILE_REDIRECT;
-        }
-        if (!isAdmin(session)) {
-            response.setStatus(HttpStatus.FORBIDDEN.value());
-            return prepareHome(session, model);
+        String accessRedirect = adminAccessRedirect(session, response, model);
+        if (accessRedirect != null) {
+            return accessRedirect;
         }
         if (isValidCsrfToken(session, csrfToken)) {
             response.setStatus(HttpStatus.FORBIDDEN.value());
@@ -340,18 +332,9 @@ public class LoginController {
                              HttpServletResponse response,
                              Model model) {
         HttpSession session = request.getSession(false);
-        if (!isAuthenticated(session)) {
-            return LOGIN_REDIRECT;
-        }
-        if (isPasswordChangeRequired(session)) {
-            return PASSWORD_CHANGE_REDIRECT;
-        }
-        if (isProfileCompletionRequired(session)) {
-            return PROFILE_REDIRECT;
-        }
-        if (!isAdmin(session)) {
-            response.setStatus(HttpStatus.FORBIDDEN.value());
-            return prepareHome(session, model);
+        String accessRedirect = adminAccessRedirect(session, response, model);
+        if (accessRedirect != null) {
+            return accessRedirect;
         }
         AdminUser editedUser = new AdminUser(username, enabled, false, roles, firstName, lastName, email);
         if (isValidCsrfToken(session, csrfToken)) {
@@ -382,18 +365,9 @@ public class LoginController {
                              HttpServletResponse response,
                              Model model) {
         HttpSession session = request.getSession(false);
-        if (!isAuthenticated(session)) {
-            return LOGIN_REDIRECT;
-        }
-        if (isPasswordChangeRequired(session)) {
-            return PASSWORD_CHANGE_REDIRECT;
-        }
-        if (isProfileCompletionRequired(session)) {
-            return PROFILE_REDIRECT;
-        }
-        if (!isAdmin(session)) {
-            response.setStatus(HttpStatus.FORBIDDEN.value());
-            return prepareHome(session, model);
+        String accessRedirect = adminAccessRedirect(session, response, model);
+        if (accessRedirect != null) {
+            return accessRedirect;
         }
         if (isValidCsrfToken(session, csrfToken)) {
             response.setStatus(HttpStatus.FORBIDDEN.value());
@@ -428,18 +402,9 @@ public class LoginController {
                              HttpServletResponse response,
                              Model model) {
         HttpSession session = request.getSession(false);
-        if (!isAuthenticated(session)) {
-            return LOGIN_REDIRECT;
-        }
-        if (isPasswordChangeRequired(session)) {
-            return PASSWORD_CHANGE_REDIRECT;
-        }
-        if (isProfileCompletionRequired(session)) {
-            return PROFILE_REDIRECT;
-        }
-        if (!isAdmin(session)) {
-            response.setStatus(HttpStatus.FORBIDDEN.value());
-            return prepareHome(session, model);
+        String accessRedirect = adminAccessRedirect(session, response, model);
+        if (accessRedirect != null) {
+            return accessRedirect;
         }
         if (isValidCsrfToken(session, csrfToken)) {
             response.setStatus(HttpStatus.FORBIDDEN.value());
@@ -469,18 +434,9 @@ public class LoginController {
                              HttpServletResponse response,
                              Model model) {
         HttpSession session = request.getSession(false);
-        if (!isAuthenticated(session)) {
-            return LOGIN_REDIRECT;
-        }
-        if (isPasswordChangeRequired(session)) {
-            return PASSWORD_CHANGE_REDIRECT;
-        }
-        if (isProfileCompletionRequired(session)) {
-            return PROFILE_REDIRECT;
-        }
-        if (!isAdmin(session)) {
-            response.setStatus(HttpStatus.FORBIDDEN.value());
-            return prepareHome(session, model);
+        String accessRedirect = adminAccessRedirect(session, response, model);
+        if (accessRedirect != null) {
+            return accessRedirect;
         }
         if (isValidCsrfToken(session, csrfToken)) {
             response.setStatus(HttpStatus.FORBIDDEN.value());
@@ -513,18 +469,9 @@ public class LoginController {
                              HttpServletResponse response,
                              Model model) {
         HttpSession session = request.getSession(false);
-        if (!isAuthenticated(session)) {
-            return LOGIN_REDIRECT;
-        }
-        if (isPasswordChangeRequired(session)) {
-            return PASSWORD_CHANGE_REDIRECT;
-        }
-        if (isProfileCompletionRequired(session)) {
-            return PROFILE_REDIRECT;
-        }
-        if (!isAdmin(session)) {
-            response.setStatus(HttpStatus.FORBIDDEN.value());
-            return prepareHome(session, model);
+        String accessRedirect = adminAccessRedirect(session, response, model);
+        if (accessRedirect != null) {
+            return accessRedirect;
         }
         if (isValidCsrfToken(session, csrfToken)) {
             response.setStatus(HttpStatus.FORBIDDEN.value());
@@ -563,18 +510,9 @@ public class LoginController {
                                        HttpServletResponse response,
                                        Model model) {
         HttpSession session = request.getSession(false);
-        if (!isAuthenticated(session)) {
-            return LOGIN_REDIRECT;
-        }
-        if (isPasswordChangeRequired(session)) {
-            return PASSWORD_CHANGE_REDIRECT;
-        }
-        if (isProfileCompletionRequired(session)) {
-            return PROFILE_REDIRECT;
-        }
-        if (!isAdmin(session)) {
-            response.setStatus(HttpStatus.FORBIDDEN.value());
-            return prepareHome(session, model);
+        String accessRedirect = adminAccessRedirect(session, response, model);
+        if (accessRedirect != null) {
+            return accessRedirect;
         }
 
         Argon2Settings settings = new Argon2Settings(argon2Type, argon2Version, argon2Iterations,
@@ -620,18 +558,9 @@ public class LoginController {
             HttpServletResponse response,
             Model model) {
         HttpSession session = request.getSession(false);
-        if (!isAuthenticated(session)) {
-            return LOGIN_REDIRECT;
-        }
-        if (isPasswordChangeRequired(session)) {
-            return PASSWORD_CHANGE_REDIRECT;
-        }
-        if (isProfileCompletionRequired(session)) {
-            return PROFILE_REDIRECT;
-        }
-        if (!isAdmin(session)) {
-            response.setStatus(HttpStatus.FORBIDDEN.value());
-            return prepareHome(session, model);
+        String accessRedirect = adminAccessRedirect(session, response, model);
+        if (accessRedirect != null) {
+            return accessRedirect;
         }
 
         PasswordValidatorParameters settings = new PasswordValidatorParameters(minimumPasswordLength,
@@ -728,6 +657,23 @@ public class LoginController {
         }
         session.invalidate();
         return redirectToWelcome(request);
+    }
+
+    private String adminAccessRedirect(HttpSession session, HttpServletResponse response, Model model) {
+        if (!isAuthenticated(session)) {
+            return LOGIN_REDIRECT;
+        }
+        if (isPasswordChangeRequired(session)) {
+            return PASSWORD_CHANGE_REDIRECT;
+        }
+        if (isProfileCompletionRequired(session)) {
+            return PROFILE_REDIRECT;
+        }
+        if (!isAdmin(session)) {
+            response.setStatus(HttpStatus.FORBIDDEN.value());
+            return prepareHome(session, model);
+        }
+        return null;
     }
 
     private String preparePasswordChange(HttpSession session, Model model) {
