@@ -627,6 +627,7 @@ public class LoginController {
             if (isValidToken(token) || token.passwordChangeRequired()) {
                 model.addAttribute(ERROR_ATTRIBUTE, "The password was changed, but a new sign-in token was not returned. Sign in with your new password.");
                 session.invalidate();
+                //noinspection SpringMVCViewInspection ==> The redirect: prefix makes this a redirect URL; loginPage reads the changed query parameter.
                 return LOGIN_REDIRECT + "?changed=true";
             }
             request.changeSessionId();
