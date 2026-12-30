@@ -46,8 +46,7 @@ public class LoginController {
     private static final String USER_ADMIN = "userAdmin";
     private static final String CSRF_TOKEN = "csrfToken";
     private static final String HEADER_USERNAME = "headerUsername";
-    private static final String AUTH_SERVICE_UNAVAILABLE =
-            "Could not reach the authentication service. Please try again.";
+    private static final String AUTH_SERVICE_UNAVAILABLE = "Could not reach the authentication service. Please try again.";
     private static final String USER_FORM_EXPIRED = "Your user form expired. Please try again.";
     private static final String ROLE_FORM_EXPIRED = "Your role form expired. Please try again.";
     private static final String ARGON2_SETTINGS_ATTRIBUTE = "argon2Settings";
@@ -55,8 +54,7 @@ public class LoginController {
     private static final String SHOW_ARGON2_SETTINGS_DIALOG_ATTRIBUTE = "showArgon2SettingsDialog";
     private static final String PASSWORD_VALIDATION_SETTINGS_ATTRIBUTE = "passwordValidationSettings";
     private static final String PASSWORD_VALIDATION_SETTINGS_ERROR_ATTRIBUTE = "passwordValidationSettingsError";
-    private static final String SHOW_PASSWORD_VALIDATION_SETTINGS_DIALOG_ATTRIBUTE =
-            "showPasswordValidationSettingsDialog";
+    private static final String SHOW_PASSWORD_VALIDATION_SETTINGS_DIALOG_ATTRIBUTE = "showPasswordValidationSettingsDialog";
     private static final String BOOTSTRAP_USERNAME = "aw-admin";
     private static final Pattern VALID_USERNAME = Pattern.compile("[A-Za-z0-9._-]{3,64}");
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();

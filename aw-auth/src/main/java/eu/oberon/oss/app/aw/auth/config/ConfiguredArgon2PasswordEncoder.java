@@ -34,12 +34,14 @@ public class ConfiguredArgon2PasswordEncoder implements PasswordEncoder {
     );
 
     private static final Pattern ENCODED_PASSWORD = Pattern.compile(
-            "^\\$(argon2d|argon2i|argon2id)" +        // Argon 2 type
+            "^" +
+                    "\\$(argon2d|argon2i|argon2id)" +       // Argon 2 type
                     "\\$v=(16|19)" +                        // Version
                     "\\$m=(\\d+),t=(\\d+),p=(\\d+)" +       // Memory, iterations, parallelism
                     "\\$([A-Za-z0-9+/]+={0,2})" +           // Salt
                     "\\$([A-Za-z0-9+/]+={0,2})(?:" +        // Password hash
-                    "\\$cs=([A-Za-z0-9._:-]{1,64}))?$");    // character set
+                    "\\$cs=([A-Za-z0-9._:-]{1,64}))?" +     // character set
+                    "$");
 
     private final Supplier<Argon2SettingsDto> settingsSupplier;
     private final SecureRandom secureRandom = new SecureRandom();
