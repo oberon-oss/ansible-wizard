@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ErrorResponseTest {
 
     @Test
-    void statusIsAnHttpStatusAndSerializesAsItsNumericCode() throws Exception {
+    void statusIsAnHttpStatusAndSerializesAsItsNumericCode() {
         ErrorResponse response = new ErrorResponse(HttpStatus.UNAUTHORIZED, SeverityType.WARNING,
                 UUID.fromString("00000000-0000-0000-0000-000000000001"), "Authentication failed");
 

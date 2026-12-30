@@ -1,6 +1,5 @@
 package eu.oberon.oss.app.rest.backend.config;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import io.swagger.v3.core.util.Json;
 import io.swagger.v3.core.util.Yaml;
 import org.junit.jupiter.api.Test;
@@ -10,6 +9,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import tools.jackson.databind.JsonNode;
 
 import java.io.InputStream;
 import java.net.URI;
@@ -64,8 +64,7 @@ class OpenApiConfigurationTest {
         JsonNode servers = openApi.path("servers");
         assertFalse(servers.isEmpty());
         assertTrue(servers.get(0).path("url").asText().endsWith(PUBLIC_PREFIX));
-        paths.elements().forEachRemaining(pathItem -> pathItem.elements()
-                .forEachRemaining(operation -> assertEffectivelySecured(openApi, operation)));
+        paths.forEach(pathItem -> pathItem.forEach(operation -> assertEffectivelySecured(openApi, operation)));
         assertTrue(paths.path(COLLECTION_PATH).path("get").path("responses").has("401"));
 
         HttpResponse<String> swaggerConfigResponse = get(PUBLIC_PREFIX + "/v3/api-docs/swagger-config");
@@ -91,8 +90,7 @@ class OpenApiConfigurationTest {
             assertTrue(paths.path(COLLECTION_PATH).path("get").path("responses").has("401"));
             assertEquals(2, operationCount(paths.path(COLLECTION_PATH)));
             assertEquals(3, operationCount(paths.path(ITEM_PATH)));
-            paths.elements().forEachRemaining(pathItem -> pathItem.elements()
-                    .forEachRemaining(operation -> assertEffectivelySecured(openApi, operation)));
+            paths.forEach(pathItem -> pathItem.forEach(operation -> assertEffectivelySecured(openApi, operation)));
             assertErrorResponseContract(openApi);
         }
     }
@@ -104,9 +102,9 @@ class OpenApiConfigurationTest {
         }
         assertEquals(commonSchema, openApi.path("components").path("schemas").path("ErrorResponse"));
 
-        openApi.path("paths").elements().forEachRemaining(pathItem -> pathItem.elements().forEachRemaining(operation -> {
+        openApi.path("paths").forEach(pathItem -> pathItem.forEach(operation -> {
             JsonNode responses = operation.path("responses");
-            responses.fields().forEachRemaining(responseEntry -> {
+            responses.properties().forEach(responseEntry -> {
                 int statusCode = Integer.parseInt(responseEntry.getKey());
                 if (statusCode < 400) {
                     return;

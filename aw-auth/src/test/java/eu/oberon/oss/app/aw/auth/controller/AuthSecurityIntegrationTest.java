@@ -35,10 +35,7 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
-import java.util.Base64;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -171,7 +168,7 @@ class AuthSecurityIntegrationTest {
                 .andExpect(jsonPath("$.severity").value("WARNING"))
                 .andExpect(jsonPath("$.correlationId").isNotEmpty())
                 .andExpect(header().exists("X-Correlation-ID"))
-                .andExpect(result -> assertEquals(UUID.fromString(result.getResponse().getHeader("X-Correlation-ID")),
+                .andExpect(result -> assertEquals(UUID.fromString(Objects.requireNonNull(result.getResponse().getHeader("X-Correlation-ID"))),
                         UUID.fromString(com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(),
                                 "$.correlationId"))));
 
@@ -219,7 +216,7 @@ class AuthSecurityIntegrationTest {
     void forcedPasswordChangeTokenCanReadPasswordPolicyAndOnlyChangePassword() throws Exception {
         when(settingsRepository.getPasswordValidationParameters()).thenReturn(passwordValidatorParameters());
         AuthUser[] forcedUser = {user("forced", true, List.of("user-admin"))};
-        when(authUserRepository.findByUsername("forced")).thenAnswer(invocation -> Optional.of(forcedUser[0]));
+        when(authUserRepository.findByUsername("forced")).thenAnswer(_ -> Optional.of(forcedUser[0]));
         doAnswer(invocation -> {
             forcedUser[0] = new AuthUser(1, "forced", invocation.getArgument(1), true, false,
                     List.of("user-admin"));
@@ -249,7 +246,7 @@ class AuthSecurityIntegrationTest {
                         .header("Authorization", "Bearer " + accessToken)
                         .header("currentPassword", PASSWORD)
                         .header("newPassword", "WAMozart5691"))
-                .andExpect(status().isUnprocessableEntity());
+                .andExpect(status().isUnprocessableContent());
         String passwordChangeResponse = mockMvc.perform(put("/auth/password")
                         .header("Authorization", "Bearer " + accessToken)
                         .header("currentPassword", PASSWORD)

@@ -1,6 +1,5 @@
 package eu.oberon.oss.app.aw.auth.controller;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import eu.oberon.oss.app.aw.auth.repository.AuthUserRepository;
 import io.swagger.v3.core.util.Yaml;
 import org.junit.jupiter.api.Test;
@@ -10,6 +9,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import tools.jackson.databind.JsonNode;
 
 import java.io.InputStream;
 import java.net.URI;
@@ -79,8 +79,8 @@ class AuthOpenApiIntegrationTest {
         }
 
         assertEquals(commonSchema, specification.path("components").path("schemas").path("ErrorResponse"));
-        specification.path("paths").elements().forEachRemaining(pathItem -> pathItem.elements()
-                .forEachRemaining(operation -> operation.path("responses").fields().forEachRemaining(responseEntry -> {
+        specification.path("paths").forEach(pathItem -> pathItem.forEach(operation ->
+                operation.path("responses").properties().forEach(responseEntry -> {
                     int statusCode = Integer.parseInt(responseEntry.getKey());
                     if (statusCode < 400) {
                         return;
